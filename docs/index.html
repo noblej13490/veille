@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Veille">
+<meta name="theme-color" content="#14324a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Science Watch — veille néphrologie</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#1d2530;--mute:#66727f;--line:#dfe4ea;--acc:#14324a;--acc2:#1f6fb2;
+--pp:#9a5b00;--pp-bg:#fff3df;--ok:#1d7a4a;--chip:#eef2f6}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1419;--card:#18202a;--ink:#e6ebf0;--mute:#93a0ad;--line:#2a3541;
+--acc:#9cc7ee;--acc2:#7db8ee;--pp:#f0b65a;--pp-bg:#3a2a10;--ok:#5fcf93;--chip:#223040}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:10px 16px}
+.top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;max-width:1000px;margin:0 auto}
+.top h1{font-size:18px;margin:0;color:var(--acc)}
+#maj{color:var(--mute);font-size:13px}
+.filtres{display:flex;gap:8px;flex-wrap:wrap;max-width:1000px;margin:8px auto 0}
+.filtres select,.filtres input{font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.filtres input[type=search]{flex:1;min-width:160px}
+.filtres label{font-size:14px;display:flex;align-items:center;gap:4px;color:var(--mute)}
+main{max-width:1000px;margin:0 auto;padding:8px 16px 60px}
+#compte{color:var(--mute);font-size:13px;margin:8px 0}
+h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:22px 0 6px;border-bottom:1px solid var(--line);padding-bottom:4px}
+.art{background:var(--card);border:1px solid var(--line);border-radius:8px;margin:8px 0;padding:10px 12px}
+.art.lu{opacity:.62}
+.art .t{font-weight:600;cursor:pointer;color:var(--ink)}
+.art .t:hover{color:var(--acc2)}
+.ligne{font-size:13px;color:var(--mute);margin-top:3px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{background:var(--chip);border-radius:10px;padding:1px 8px;font-size:12px;color:var(--ink)}
+.chip.pp{background:var(--pp-bg);color:var(--pp)}
+.chip.type{border:1px solid var(--line);background:none}
+.phrase{margin-top:5px;font-size:14px}
+.detail{display:none;margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
+.art.ouvert .detail{display:block}
+.detail dt{font-weight:600;font-size:13px;color:var(--acc);margin-top:8px}
+.detail dd{margin:2px 0 0}
+.detail ul{margin:2px 0 0;padding-left:18px}
+.avert{font-size:12px;color:var(--mute);margin-top:10px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.actions a,.actions button{font:inherit;font-size:13px;padding:5px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--acc2);cursor:pointer;text-decoration:none}
+.etoile{border:none;background:none;cursor:pointer;font-size:17px;line-height:1;padding:0 2px;color:var(--mute)}
+.etoile.on{color:#e0a100}
+.vide{color:var(--mute);padding:30px 0;text-align:center}
+.erreurs{font-size:12px;color:#b3261e;max-width:1000px;margin:6px auto 0}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>Science Watch</h1><span id="maj">Chargement…</span></div>
+  <div class="filtres">
+    <input type="search" id="q" placeholder="Rechercher (titre, auteur, revue, synthèse)…">
+    <select id="theme"><option value="">Tous les thèmes</option></select>
+    <select id="source"><option value="">PubMed + prépublications</option><option value="PubMed">PubMed</option><option value="Prépublication">Prépublications</option></select>
+    <select id="type"><option value="">Tous les types d'étude</option></select>
+    <select id="periode"><option value="1">Dernier jour</option><option value="3">3 derniers jours</option><option value="7" selected>7 derniers jours</option><option value="30">30 jours</option><option value="9999">Tout</option></select>
+    <label><input type="checkbox" id="nonlus"> non lus</label>
+    <label><input type="checkbox" id="favoris"> ★ favoris</label>
+  </div>
+  <div class="erreurs" id="erreurs"></div>
+</header>
+<main>
+  <div id="compte"></div>
+  <div id="liste"></div>
+</main>
+<script>
+(function(){
+  var ARTICLES=[], META={};
+  var etat={lus:{},favoris:{}};
+  try{var s=JSON.parse(localStorage.getItem("sw_etat")||"{}");etat.lus=s.lus||{};etat.favoris=s.favoris||{};}catch(e){}
+  function sauver(){try{localStorage.setItem("sw_etat",JSON.stringify(etat));}catch(e){}}
+  var $=function(id){return document.getElementById(id)};
+  function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+  function arr(x){return Array.isArray(x)?x:(x==null?[]:[x])}
+  function jourDe(a){return (a.premiere_vue||a.date_ajout||"").slice(0,10)}
+  function fmtJour(d){var t=new Date(d+"T12:00:00");if(isNaN(t))return d;
+    return t.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}
+
+  Promise.all([
+    fetch("articles.json",{cache:"no-cache"}).then(function(r){return r.ok?r.json():[]}).catch(function(){return []}),
+    fetch("meta.json",{cache:"no-cache"}).then(function(r){return r.ok?r.json():{}}).catch(function(){return {}})
+  ]).then(function(res){
+    ARTICLES=res[0]||[];META=res[1]||{};
+    var m=META.mise_a_jour?new Date(META.mise_a_jour):null;
+    $("maj").textContent=m&&!isNaN(m)?"Mise à jour : "+m.toLocaleString("fr-FR",{dateStyle:"medium",timeStyle:"short"})+" · "+(META.nouveaux||0)+" nouveaux":"Pas encore de mise à jour";
+    if(arr(META.erreurs).length)$("erreurs").textContent="⚠ "+arr(META.erreurs).length+" erreur(s) lors de la dernière collecte : "+arr(META.erreurs).join(" | ");
+    var themes={},types={};
+    arr(META.themes).forEach(function(t){themes[t]=1});
+    ARTICLES.forEach(function(a){arr(a.themes).forEach(function(t){themes[t]=1});if(a.synthese&&a.synthese.type_etude)types[a.synthese.type_etude]=1});
+    Object.keys(themes).sort().forEach(function(t){$("theme").add(new Option(t,t))});
+    Object.keys(types).sort().forEach(function(t){$("type").add(new Option(t,t))});
+    var h=new URLSearchParams(location.hash.slice(1));
+    if(h.get("theme"))$("theme").value=h.get("theme");
+    afficher();
+  });
+
+  ["q","theme","source","type","periode","nonlus","favoris"].forEach(function(id){
+    $(id).addEventListener(id==="q"?"input":"change",afficher)});
+
+  function filtrer(){
+    var q=$("q").value.trim().toLowerCase(),th=$("theme").value,src=$("source").value,ty=$("type").value,
+        per=+$("periode").value,nl=$("nonlus").checked,fav=$("favoris").checked;
+    var lim=new Date();lim.setDate(lim.getDate()-per);var limS=lim.toISOString().slice(0,10);
+    return ARTICLES.filter(function(a){
+      if(fav){if(!etat.favoris[a.id])return false}else if(jourDe(a)<limS)return false;
+      if(th&&arr(a.themes).indexOf(th)<0)return false;
+      if(src&&a.source!==src)return false;
+      if(ty&&!(a.synthese&&a.synthese.type_etude===ty))return false;
+      if(nl&&etat.lus[a.id])return false;
+      if(q){var s=[a.titre,a.auteurs,a.revue,a.doi,a.synthese&&JSON.stringify(a.synthese)].join(" ").toLowerCase();
+        if(q.split(/\s+/).some(function(w){return s.indexOf(w)<0}))return false}
+      return true;
+    }).sort(function(a,b){return jourDe(b).localeCompare(jourDe(a))||(b.date_ajout||"").localeCompare(a.date_ajout||"")});
+  }
+
+  function carte(a){
+    var s=a.synthese, d=document.createElement("div");
+    d.className="art"+(etat.lus[a.id]?" lu":"");d.dataset.id=a.id;
+    var chips=arr(a.themes).map(function(t){return '<span class="chip">'+esc(t)+'</span>'}).join("");
+    if(a.source==="Prépublication")chips='<span class="chip pp">Prépublication · non relue</span>'+chips;
+    else if(a.statut)chips='<span class="chip">'+esc(a.statut)+'</span>'+chips;
+    if(s&&s.type_etude)chips='<span class="chip type">'+esc(s.type_etude)+'</span>'+chips;
+    var html='<div class="t">'+esc(a.titre)+'</div>'+
+      '<div class="ligne"><button class="etoile'+(etat.favoris[a.id]?" on":"")+'" title="Favori">★</button>'+
+      '<span><i>'+esc(a.revue_abrev||a.revue)+'</i>'+(a.date_pub?' · '+esc(a.date_pub):'')+'</span>'+chips+'</div>'+
+      (s&&s.en_une_phrase?'<div class="phrase">'+esc(s.en_une_phrase)+'</div>':'');
+    var det='<div class="detail"><div class="ligne">'+esc(a.auteurs)+'</div>';
+    if(s){
+      det+='<dl>'+
+        '<dt>Question</dt><dd>'+esc(s.question)+'</dd>'+
+        '<dt>Population</dt><dd>'+esc(s.population)+'</dd>'+
+        '<dt>Méthodes</dt><dd>'+esc(s.methodes)+'</dd>'+
+        '<dt>Résultats clés</dt><dd><ul>'+arr(s.resultats).map(function(r){return '<li>'+esc(r)+'</li>'}).join("")+'</ul></dd>'+
+        '<dt>Conclusion des auteurs</dt><dd>'+esc(s.conclusion)+'</dd>'+
+        '<dt>Limites identifiables</dt><dd>'+esc(s.limites)+'</dd></dl>'+
+        '<div class="avert">Synthèse générée par IA ('+esc(s.modele||"Claude")+') à partir du seul résumé : vérifier les chiffres sur la source avant toute citation.</div>';
+    } else {
+      det+='<p class="avert">'+(a.sans_resume?"Pas de résumé disponible pour cet article.":"Synthèse non disponible (nouvel essai demain).")+'</p>';
+    }
+    det+='<div class="actions"><a href="'+esc(a.url)+'" target="_blank" rel="noopener">'+(a.source==="PubMed"?"PubMed ↗":"Prépublication ↗")+'</a>'+
+      (a.doi&&a.source==="PubMed"?'<a href="https://doi.org/'+esc(a.doi)+'" target="_blank" rel="noopener">Texte (DOI) ↗</a>':'')+
+      '<button class="btn-lu">'+(etat.lus[a.id]?"Marquer non lu":"Marquer lu")+'</button></div></div>';
+    d.innerHTML=html+det;
+    d.querySelector(".t").addEventListener("click",function(){d.classList.toggle("ouvert")});
+    d.querySelector(".etoile").addEventListener("click",function(e){
+      if(etat.favoris[a.id])delete etat.favoris[a.id];else etat.favoris[a.id]=1;
+      e.target.classList.toggle("on");sauver()});
+    d.querySelector(".btn-lu").addEventListener("click",function(e){
+      if(etat.lus[a.id])delete etat.lus[a.id];else etat.lus[a.id]=1;
+      d.classList.toggle("lu");e.target.textContent=etat.lus[a.id]?"Marquer non lu":"Marquer lu";sauver()});
+    return d;
+  }
+
+  function afficher(){
+    var l=filtrer(),c=$("liste");c.innerHTML="";
+    $("compte").textContent=l.length+" article"+(l.length>1?"s":"");
+    if(!l.length){c.innerHTML='<div class="vide">Aucun article pour ces filtres.</div>';return}
+    var jour=null,frag=document.createDocumentFragment();
+    l.slice(0,600).forEach(function(a){
+      var j=jourDe(a);
+      if(j!==jour){jour=j;var h=document.createElement("h2");h.className="jour";h.textContent="Repéré le "+fmtJour(j);frag.appendChild(h)}
+      frag.appendChild(carte(a));
+    });
+    c.appendChild(frag);
+    if(l.length>600){var p=document.createElement("div");p.className="vide";p.textContent="Affichage limité aux 600 premiers : affiner les filtres.";c.appendChild(p)}
+  }
+})();
+</script>
+</body>
+</html>

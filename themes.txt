@@ -1,0 +1,56 @@
+# ============================================================
+#  THÈMES DE VEILLE — modifiable directement sur GitHub
+# ============================================================
+#  Un bloc par thème, séparé par une ligne vide.
+#    nom:       nom affiché dans le site
+#    pubmed:    requête PubMed (syntaxe PubMed, testable sur pubmed.ncbi.nlm.nih.gov)
+#    preprints: requête Europe PMC pour bioRxiv / medRxiv / Research Square
+#               (testable sur europepmc.org) — laisser vide pour ne pas chercher de prépublications
+#    actif:     non   -> désactive le thème sans le supprimer
+#  Les lignes qui commencent par # sont ignorées.
+#  Enregistrer ce fichier (« Commit changes ») relance la veille automatiquement.
+# ============================================================
+
+nom: Kidney transplantation
+pubmed: ("kidney transplantation"[tiab] OR "renal transplantation"[tiab] OR "kidney transplant"[tiab] OR "kidney transplant recipients"[tiab])
+preprints: "kidney transplantation" OR "renal transplantation" OR "kidney transplant"
+
+nom: Antibody-mediated rejection
+pubmed: ("antibody-mediated rejection"[tiab] OR ABMR[tiab] OR (AMR[tiab] AND transplant*[tiab]))
+preprints: "antibody-mediated rejection" OR ABMR
+
+nom: HLA sensitization
+pubmed: ("HLA sensitization"[tiab] OR "donor-specific antibody"[tiab] OR "donor-specific antibodies"[tiab] OR "HLA antibodies"[tiab] OR (desensitization[tiab] AND transplant*[tiab]))
+preprints: "HLA sensitization" OR "donor-specific antibody" OR "donor-specific antibodies"
+
+nom: Belatacept
+pubmed: belatacept[tiab]
+preprints: belatacept
+
+nom: Immunometabolism
+pubmed: (immunometabolism[tiab] OR immunometabolic[tiab])
+preprints: immunometabolism OR immunometabolic
+
+nom: Chronic kidney disease
+pubmed: ("chronic kidney disease"[tiab] OR CKD[tiab])
+preprints: "chronic kidney disease"
+
+nom: AI in nephrology
+pubmed: (("artificial intelligence"[tiab] OR "machine learning"[tiab] OR "deep learning"[tiab] OR "large language model*"[tiab]) AND (kidney[tiab] OR renal[tiab] OR nephrol*[tiab]))
+preprints: ("artificial intelligence" OR "machine learning" OR "deep learning") AND (kidney OR renal OR nephrology)
+
+nom: Transplant immunology
+pubmed: ("transplant immunology"[tiab] OR "transplant rejection"[tiab] OR "allograft rejection"[tiab] OR "T cell-mediated rejection"[tiab])
+preprints: "transplant immunology" OR "allograft rejection" OR "transplant rejection"
+
+nom: ABO-incompatible transplantation
+pubmed: ("ABO-incompatible"[tiab] OR "ABO incompatible"[tiab]) AND transplant*[tiab]
+preprints: "ABO-incompatible" AND transplant*
+
+nom: Urinary biomarkers
+pubmed: ((urinary[tiab] OR urine[tiab]) AND (biomarker*[tiab] OR transcriptomic*[tiab] OR proteomic*[tiab]) AND (kidney[tiab] OR renal[tiab] OR transplant*[tiab]))
+preprints: (urinary OR urine) AND (biomarker OR transcriptomic OR proteomic) AND (kidney OR renal OR transplant)
+
+nom: General nephrology
+pubmed: (nephrology[tiab] OR nephropath*[tiab] OR glomerulonephritis[tiab] OR "acute kidney injury"[tiab])
+preprints:
