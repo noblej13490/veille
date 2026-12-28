@@ -233,31 +233,64 @@ extraire_json <- function(txt) {
   fromJSON(substr(txt, d, f), simplifyVector = TRUE)
 }
 
+SCHEMA_SYNTHESE <- list(
+  type = "object",
+  properties = list(
+    en_une_phrase = list(type = "string"),
+    type_etude    = list(type = "string", enum = TYPES_ETUDE),
+    question      = list(type = "string"),
+    population    = list(type = "string"),
+    methodes      = list(type = "string"),
+    resultats     = list(type = "array", items = list(type = "string")),
+    conclusion    = list(type = "string"),
+    limites       = list(type = "string")
+  ),
+  required = c("en_une_phrase", "type_etude", "question", "population",
+               "methodes", "resultats", "conclusion", "limites"),
+  additionalProperties = FALSE
+)
+SORTIE_STRUCTUREE <- TRUE   # désactivée automatiquement si l'API la refuse
+
+appel_claude <- function(msg, structuree) {
+  corps <- list(model = CFG$modele, max_tokens = 4000, system = PROMPT_SYSTEME,
+                messages = list(list(role = "user", content = msg)))
+  if (structuree) corps$output_config <- list(format = list(type = "json_schema", schema = SCHEMA_SYNTHESE))
+  request("https://api.anthropic.com/v1/messages") |>
+    req_headers(`x-api-key` = Sys.getenv("ANTHROPIC_API_KEY"), `anthropic-version` = "2023-06-01") |>
+    req_body_json(corps, auto_unbox = TRUE) |>
+    req_timeout(180) |>
+    req_retry(max_tries = 4, is_transient = function(r) resp_status(r) %in% c(429, 500, 502, 503, 529),
+              backoff = function(i) 10 * i) |>
+    req_error(is_error = function(r) FALSE) |>
+    req_perform()
+}
+
 claude_synthese <- function(it) {
-  cle <- Sys.getenv("ANTHROPIC_API_KEY")
-  if (!nzchar(cle) || is.null(it$resume) || nchar(it$resume) < 150) return(NULL)
+  if (!nzchar(Sys.getenv("ANTHROPIC_API_KEY")) || is.null(it$resume) || nchar(it$resume) < 150) return(NULL)
   msg <- paste0(
     "Titre : ", it$titre, "\n",
     "Source : ", it$revue %||% "", " (", it$source, ")\n",
     "Types de publication indexés : ", paste(it$types, collapse = ", "), "\n\n",
     "Résumé :\n", it$resume)
-  corps <- list(model = CFG$modele, max_tokens = 1200, system = PROMPT_SYSTEME,
-                messages = list(list(role = "user", content = msg)))
-  rep <- request("https://api.anthropic.com/v1/messages") |>
-    req_headers(`x-api-key` = cle, `anthropic-version` = "2023-06-01") |>
-    req_body_json(corps, auto_unbox = TRUE) |>
-    req_timeout(120) |>
-    req_retry(max_tries = 4, is_transient = function(r) resp_status(r) %in% c(429, 500, 502, 503, 529),
-              backoff = function(i) 10 * i) |>
-    req_error(is_error = function(r) FALSE) |>
-    req_perform()
-  if (resp_status(rep) != 200) {
-    corps_err <- tryCatch(resp_body_string(rep), error = function(e) "")
-    stop(sprintf("API Claude HTTP %s : %s", resp_status(rep), substr(corps_err, 1, 300)))
+  for (essai in 1:2) {
+    rep <- appel_claude(msg, SORTIE_STRUCTUREE)
+    if (resp_status(rep) == 400 && SORTIE_STRUCTUREE &&
+        grepl("output_config|json_schema|schema", resp_body_string(rep), ignore.case = TRUE)) {
+      log_msg("  sortie structurée refusée par l'API : repli sur le mode texte")
+      SORTIE_STRUCTUREE <<- FALSE
+      rep <- appel_claude(msg, FALSE)
+    }
+    if (resp_status(rep) != 200)
+      stop(sprintf("API Claude HTTP %s : %s", resp_status(rep), substr(resp_body_string(rep), 1, 300)))
+    r <- resp_body_json(rep)
+    txt <- paste(vapply(r$content, function(b) if (identical(b$type, "text")) b$text %||% "" else "", ""), collapse = "")
+    s <- tryCatch(extraire_json(txt), error = function(e) NULL)
+    if (!is.null(s)) break
+    if (essai == 2) stop(sprintf("réponse illisible (stop_reason=%s, blocs=%s) : %s",
+                                 r$stop_reason %||% "?",
+                                 paste(vapply(r$content, function(b) b$type %||% "?", ""), collapse = "+"),
+                                 substr(gsub("\\s+", " ", txt), 1, 160)))
   }
-  contenu <- resp_body_json(rep)$content
-  txt <- paste(vapply(contenu, function(b) if (identical(b$type, "text")) b$text else "", ""), collapse = "")
-  s <- extraire_json(txt)
   s$resultats <- I(as.character(unlist(s$resultats)))
   s$modele <- CFG$modele
   s
