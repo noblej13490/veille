@@ -1,8 +1,8 @@
 {
-  "mise_a_jour": "2026-12-28T20:54:54+0100",
-  "nouveaux": 80,
-  "syntheses": 9,
-  "echecs_synthese": 70,
+  "mise_a_jour": "2026-12-28T21:10:44+0100",
+  "nouveaux": 0,
+  "syntheses": 70,
+  "echecs_synthese": 0,
   "total_affiche": 80,
   "themes": ["Kidney transplantation", "Antibody-mediated rejection", "HLA sensitization", "Belatacept", "Immunometabolism", "Chronic kidney disease", "AI in nephrology", "Transplant immunology", "ABO-incompatible transplantation", "Urinary biomarkers", "General nephrology"],
   "bilan": {
@@ -51,7 +51,7 @@
       "preprints": 0
     }
   },
-  "erreurs": ["Synthèse : pas de JSON dans la réponse", "Synthèse : pas de JSON dans la réponse", "Synthèse : pas de JSON dans la réponse"],
+  "erreurs": [],
   "modele": "claude-haiku-5-5",
-  "duree_s": 465
+  "duree_s": 594
 }
