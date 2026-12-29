@@ -5,7 +5,11 @@ Chaque matin vers 5 h 15 (heure de Paris), le site est mis à jour avec :
 - les **prépublications** de bioRxiv, medRxiv, Research Square, etc. (via Europe PMC) ;
 - une **synthèse par Claude** de chaque nouvel article (question, population, méthodes, résultats chiffrés, conclusion, limites), faite **à partir du résumé uniquement**.
 
-Le résultat est un site web (lisible sur ordinateur et téléphone) avec des filtres par thème, source, type d'étude et période, une recherche, et des marqueurs lu / favori.
+Le résultat est un site web (lisible sur ordinateur et téléphone) avec :
+- les onglets **Ma veille**, **Culture scientifique** (Nature et Science, tous sujets), **Favoris** et **Corbeille** ;
+- des filtres par thème, source, type d'étude et période, et une recherche ;
+- un **filtre par facteur d'impact** des revues (via OpenAlex), réglable ;
+- un **éditeur de thèmes** directement sur le site (bouton ⚙ Thèmes).
 
 | Élément | Coût |
 |---|---|
@@ -47,6 +51,7 @@ Dans le dépôt : *Settings > Secrets and variables > Actions > **New repository
 | `ANTHROPIC_API_KEY` | la clé copiée à l'étape 1 |
 | `NCBI_EMAIL` | votre adresse e-mail (demandée par le NCBI pour l'usage de son API) |
 | `NCBI_API_KEY` | *facultatif* : clé gratuite créée dans votre compte NCBI, qui accélère les requêtes |
+| `OPENALEX_API_KEY` | *facultatif* : clé gratuite (openalex.org/settings/api), utile seulement si la recherche du facteur d'impact échoue faute de quota |
 
 Les secrets ne sont jamais visibles publiquement, même dans un dépôt public.
 
@@ -68,12 +73,15 @@ Les secrets ne sont jamais visibles publiquement, même dans un dépôt public.
 
 ## Utilisation au quotidien
 
-- **Modifier les thèmes** : ouvrir `themes.txt` sur GitHub, cliquer sur le crayon ✏️, modifier puis **Commit changes**. La veille se relance d'elle-même.
+- **Modifier les thèmes et le filtre d'impact** : bouton **⚙ Thèmes** sur le site, puis **Enregistrer sur GitHub**. La veille se relance d'elle-même.
+  - La première fois sur chaque appareil, le site demande un **jeton GitHub** : sur github.com/settings/personal-access-tokens/new, choisir *Only select repositories* → `veille`, *Permissions* → **Contents : Read and write**, expiration 1 an. Le jeton reste dans le navigateur.
+  - On peut aussi modifier `themes.txt` directement sur GitHub (icône crayon ✏️).
   - Testez d'abord chaque requête sur pubmed.ncbi.nlm.nih.gov, et sur europepmc.org pour la ligne `preprints:`.
   - `actif: non` met un thème en pause.
   - Les nouveaux thèmes ne remontent que les articles des 3 derniers jours : pas d'historique rétroactif.
 - **Lancer la veille à la main** : *Actions > Veille quotidienne > Run workflow*.
-- **Lu / favori** : ces marqueurs sont enregistrés **dans le navigateur**. Ils ne sont donc pas synchronisés entre le téléphone et l'ordinateur.
+- **Lu / favori / corbeille** : ces marqueurs sont enregistrés **dans le navigateur**. Ils ne sont donc pas synchronisés entre le téléphone et l'ordinateur.
+- **Facteur d'impact** : c'est la valeur OpenAlex (citations reçues l'an dernier par les articles des deux années précédentes), proche de l'IF Clarivate mais pas identique. Le filtre ne s'applique pas aux prépublications ni aux thèmes marqués « culture ». Modifier le seuil s'applique aussi aux articles déjà affichés.
 - **Historique** : le site affiche les 90 derniers jours. Tout est conservé, mois par mois, dans `docs/archive/`.
 
 ## En cas de problème

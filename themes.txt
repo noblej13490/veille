@@ -1,15 +1,21 @@
 # ============================================================
-#  THÈMES DE VEILLE — modifiable directement sur GitHub
+#  THÈMES DE VEILLE — modifiables depuis le site (bouton « Thèmes »)
+#  ou directement ici sur GitHub (icône crayon)
 # ============================================================
-#  Un bloc par thème, séparé par une ligne vide.
+#  Bloc RÉGLAGES (le seul sans « nom: ») :
+#    if_minimum:        facteur d'impact minimum des revues (OpenAlex, 2 ans) ; 0 = pas de filtre
+#    revues_inconnues:  exclure | garder   (revues absentes d'OpenAlex)
+#  Un bloc par thème, séparé par une ligne vide :
 #    nom:       nom affiché dans le site
-#    pubmed:    requête PubMed (syntaxe PubMed, testable sur pubmed.ncbi.nlm.nih.gov)
-#    preprints: requête Europe PMC pour bioRxiv / medRxiv / Research Square
-#               (testable sur europepmc.org) — laisser vide pour ne pas chercher de prépublications
-#    actif:     non   -> désactive le thème sans le supprimer
+#    pubmed:    requête PubMed (testable sur pubmed.ncbi.nlm.nih.gov)
+#    preprints: requête Europe PMC pour bioRxiv / medRxiv / Research Square (vide = aucune)
+#    actif:     non      -> thème en pause
+#    culture:   oui      -> onglet « Culture scientifique », pas de filtre d'impact
 #  Les lignes qui commencent par # sont ignorées.
-#  Enregistrer ce fichier (« Commit changes ») relance la veille automatiquement.
 # ============================================================
+
+if_minimum: 3
+revues_inconnues: exclure
 
 nom: Kidney transplantation
 pubmed: ("kidney transplantation"[tiab] OR "renal transplantation"[tiab] OR "kidney transplant"[tiab] OR "kidney transplant recipients"[tiab])
@@ -54,3 +60,8 @@ preprints: (urinary OR urine) AND (biomarker OR transcriptomic OR proteomic) AND
 nom: General nephrology
 pubmed: (nephrology[tiab] OR nephropath*[tiab] OR glomerulonephritis[tiab] OR "acute kidney injury"[tiab])
 preprints:
+
+nom: Nature & Science
+pubmed: ("Nature"[ta] OR "Science"[ta]) NOT (news[pt] OR comment[pt] OR editorial[pt] OR "published erratum"[pt] OR "retraction of publication"[pt] OR letter[pt])
+preprints:
+culture: oui

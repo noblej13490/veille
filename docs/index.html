@@ -14,30 +14,43 @@
 <title>Science Watch — veille néphrologie</title>
 <style>
 :root{--bg:#f4f6f8;--card:#fff;--ink:#1d2530;--mute:#66727f;--line:#dfe4ea;--acc:#14324a;--acc2:#1f6fb2;
---pp:#9a5b00;--pp-bg:#fff3df;--ok:#1d7a4a;--chip:#eef2f6}
+--pp:#9a5b00;--pp-bg:#fff3df;--chip:#eef2f6;--danger:#b3261e;--okc:#1d7a4a}
 @media (prefers-color-scheme:dark){:root{--bg:#0f1419;--card:#18202a;--ink:#e6ebf0;--mute:#93a0ad;--line:#2a3541;
---acc:#9cc7ee;--acc2:#7db8ee;--pp:#f0b65a;--pp-bg:#3a2a10;--ok:#5fcf93;--chip:#223040}}
+--acc:#9cc7ee;--acc2:#7db8ee;--pp:#f0b65a;--pp-bg:#3a2a10;--chip:#223040;--danger:#ff8a80;--okc:#5fcf93}}
 *{box-sizing:border-box}
 body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:10px 16px}
-.top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;max-width:1000px;margin:0 auto}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:10px 16px 0}
+.wrap{max-width:1000px;margin:0 auto}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .top h1{font-size:18px;margin:0;color:var(--acc)}
-#maj{color:var(--mute);font-size:13px}
-.filtres{display:flex;gap:8px;flex-wrap:wrap;max-width:1000px;margin:8px auto 0}
-.filtres select,.filtres input{font:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+#maj{color:var(--mute);font-size:13px;flex:1}
+button,select,input,textarea{font:inherit}
+.btn{font-size:13px;padding:5px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--acc2);cursor:pointer;text-decoration:none;display:inline-block}
+.btn.prim{background:var(--acc2);border-color:var(--acc2);color:#fff}
+.btn.dang{color:var(--danger)}
+.onglets{display:flex;gap:2px;margin-top:10px;overflow-x:auto}
+.onglets button{border:none;background:none;padding:8px 12px;font-size:14px;color:var(--mute);cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+.onglets button.on{color:var(--acc);border-bottom-color:var(--acc2);font-weight:600}
+.onglets .n{font-size:12px;color:var(--mute);font-weight:400}
+.filtres{display:flex;gap:8px;flex-wrap:wrap;padding:8px 0 10px}
+.filtres select,.filtres input{font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
 .filtres input[type=search]{flex:1;min-width:160px}
 .filtres label{font-size:14px;display:flex;align-items:center;gap:4px;color:var(--mute)}
-main{max-width:1000px;margin:0 auto;padding:8px 16px 60px}
+main{padding:8px 16px 60px}
 #compte{color:var(--mute);font-size:13px;margin:8px 0}
 h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:22px 0 6px;border-bottom:1px solid var(--line);padding-bottom:4px}
-.art{background:var(--card);border:1px solid var(--line);border-radius:8px;margin:8px 0;padding:10px 12px}
+.art{background:var(--card);border:1px solid var(--line);border-radius:8px;margin:8px 0;padding:10px 12px;transition:opacity .25s}
 .art.lu{opacity:.62}
-.art .t{font-weight:600;cursor:pointer;color:var(--ink)}
+.art.part{opacity:0}
+.art .t{font-weight:600;cursor:pointer}
 .art .t:hover{color:var(--acc2)}
 .ligne{font-size:13px;color:var(--mute);margin-top:3px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .chip{background:var(--chip);border-radius:10px;padding:1px 8px;font-size:12px;color:var(--ink)}
 .chip.pp{background:var(--pp-bg);color:var(--pp)}
-.chip.type{border:1px solid var(--line);background:none}
+.chip.type,.chip.if{border:1px solid var(--line);background:none}
+.ico{border:none;background:none;cursor:pointer;font-size:16px;line-height:1;padding:0 2px;color:var(--mute)}
+.ico.on{color:#e0a100}
+.ico.bin:hover{color:var(--danger)}
 .phrase{margin-top:5px;font-size:14px}
 .detail{display:none;margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
 .art.ouvert .detail{display:block}
@@ -46,36 +59,94 @@ h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(-
 .detail ul{margin:2px 0 0;padding-left:18px}
 .avert{font-size:12px;color:var(--mute);margin-top:10px}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.actions a,.actions button{font:inherit;font-size:13px;padding:5px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--acc2);cursor:pointer;text-decoration:none}
-.etoile{border:none;background:none;cursor:pointer;font-size:17px;line-height:1;padding:0 2px;color:var(--mute)}
-.etoile.on{color:#e0a100}
 .vide{color:var(--mute);padding:30px 0;text-align:center}
-.erreurs{font-size:12px;color:#b3261e;max-width:1000px;margin:6px auto 0}
+.erreurs{font-size:12px;color:var(--danger);padding-top:4px}
+/* éditeur de thèmes */
+#editeur{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:none;overflow:auto;padding:20px 10px}
+#editeur.on{display:block}
+.panneau{background:var(--card);max-width:820px;margin:0 auto;border-radius:10px;padding:16px 18px;border:1px solid var(--line)}
+.panneau h2{margin:0 0 4px;font-size:18px;color:var(--acc)}
+.panneau h3{font-size:14px;margin:18px 0 6px;color:var(--acc)}
+.panneau p{margin:6px 0}
+.panneau .aide{font-size:13px;color:var(--mute)}
+.panneau label{display:block;font-size:13px;font-weight:600;margin-top:8px}
+.panneau input[type=text],.panneau input[type=password],.panneau input[type=number],.panneau textarea,.panneau select{width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font-size:14px}
+.panneau textarea{min-height:58px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;resize:vertical}
+.theme{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:10px 0}
+.theme.inactif{opacity:.6}
+.theme .ent{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.theme .ent input[type=text]{flex:1;min-width:180px;font-weight:600}
+.theme .ent label{display:flex;align-items:center;gap:4px;margin:0;font-weight:400}
+.rangee{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.barre{position:sticky;bottom:-20px;background:var(--card);padding:12px 0 4px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line);margin-top:14px}
+#ed-msg{font-size:13px}
+#ed-msg.ok{color:var(--okc)}#ed-msg.err{color:var(--danger)}
+.deux{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:560px){.deux{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <header>
-  <div class="top"><h1>Science Watch</h1><span id="maj">Chargement…</span></div>
+ <div class="wrap">
+  <div class="top"><h1>Science Watch</h1><span id="maj">Chargement…</span>
+    <button class="btn" id="ouvrir-editeur" title="Ajouter, modifier ou supprimer des thèmes">⚙ Thèmes</button></div>
+  <div class="onglets" id="onglets">
+    <button data-v="veille" class="on">Ma veille <span class="n"></span></button>
+    <button data-v="culture">Culture scientifique <span class="n"></span></button>
+    <button data-v="favoris">★ Favoris <span class="n"></span></button>
+    <button data-v="corbeille">🗑 Corbeille <span class="n"></span></button>
+  </div>
   <div class="filtres">
     <input type="search" id="q" placeholder="Rechercher (titre, auteur, revue, synthèse)…">
     <select id="theme"><option value="">Tous les thèmes</option></select>
-    <select id="source"><option value="">PubMed + prépublications</option><option value="PubMed">PubMed</option><option value="Prépublication">Prépublications</option></select>
+    <select id="source"><option value="">PubMed + prépublications</option><option value="PubMed">PubMed</option><option value="Prépublication">Prépublications (bioRxiv, medRxiv…)</option></select>
     <select id="type"><option value="">Tous les types d'étude</option></select>
     <select id="periode"><option value="1">Dernier jour</option><option value="3">3 derniers jours</option><option value="7" selected>7 derniers jours</option><option value="30">30 jours</option><option value="9999">Tout</option></select>
     <label><input type="checkbox" id="nonlus"> non lus</label>
-    <label><input type="checkbox" id="favoris"> ★ favoris</label>
   </div>
   <div class="erreurs" id="erreurs"></div>
+ </div>
 </header>
-<main>
+<main class="wrap">
   <div id="compte"></div>
   <div id="liste"></div>
 </main>
+
+<div id="editeur" role="dialog" aria-modal="true">
+ <div class="panneau">
+  <div class="rangee" style="margin-top:0;justify-content:space-between"><h2>Thèmes et réglages</h2><button class="btn" id="fermer-editeur">✕ Fermer</button></div>
+  <p class="aide">Les changements sont enregistrés dans <code>themes.txt</code> sur GitHub, ce qui relance la veille (résultats après ~10 minutes). Un nouveau thème récupère les articles des 3 derniers jours.</p>
+
+  <div id="ed-jeton">
+   <h3>Autorisation d'enregistrer (une seule fois par appareil)</h3>
+   <p class="aide">Le site a besoin d'un <b>jeton GitHub</b> limité à ce seul dépôt. Créez-le sur
+   <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a> :
+   <i>Repository access</i> → <b>Only select repositories</b> → ce dépôt ; <i>Permissions</i> → <b>Contents : Read and write</b> ; expiration 1 an.
+   Le jeton reste uniquement dans ce navigateur.</p>
+   <div class="rangee"><input type="password" id="jeton" placeholder="github_pat_…" autocomplete="off" style="flex:1"><button class="btn prim" id="garder-jeton">Enregistrer sur cet appareil</button></div>
+  </div>
+  <div id="ed-jeton-ok" class="rangee aide" style="display:none">✓ Jeton enregistré sur cet appareil. <button class="btn dang" id="oublier-jeton">Oublier le jeton</button></div>
+
+  <h3>Filtre des revues</h3>
+  <div class="deux">
+   <div><label for="ed-if">Facteur d'impact minimum</label><input type="number" id="ed-if" min="0" step="0.5">
+    <div class="aide">Valeur OpenAlex (citations à 2 ans), proche de l'IF Clarivate. 0 = aucun filtre. Ne s'applique ni aux prépublications ni aux thèmes « culture ».</div></div>
+   <div><label for="ed-inconnues">Revues sans facteur d'impact connu</label><select id="ed-inconnues"><option value="exclure">Exclure</option><option value="garder">Garder</option></select></div>
+  </div>
+
+  <h3>Thèmes</h3>
+  <div id="ed-themes"></div>
+  <button class="btn" id="ajouter-theme">＋ Ajouter un thème</button>
+
+  <div class="barre"><button class="btn prim" id="enregistrer">Enregistrer sur GitHub</button><span id="ed-msg"></span></div>
+ </div>
+</div>
+
 <script>
 (function(){
-  var ARTICLES=[], META={};
-  var etat={lus:{},favoris:{}};
-  try{var s=JSON.parse(localStorage.getItem("sw_etat")||"{}");etat.lus=s.lus||{};etat.favoris=s.favoris||{};}catch(e){}
+  var ARTICLES=[],META={},CONFIG={themes:[],reglages:{}},CULTURE={},vue="veille";
+  var etat={lus:{},favoris:{},corbeille:{}};
+  try{var s=JSON.parse(localStorage.getItem("sw_etat")||"{}");etat.lus=s.lus||{};etat.favoris=s.favoris||{};etat.corbeille=s.corbeille||{};}catch(e){}
   function sauver(){try{localStorage.setItem("sw_etat",JSON.stringify(etat));}catch(e){}}
   var $=function(id){return document.getElementById(id)};
   function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -83,34 +154,53 @@ h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(-
   function jourDe(a){return (a.premiere_vue||a.date_ajout||"").slice(0,10)}
   function fmtJour(d){var t=new Date(d+"T12:00:00");if(isNaN(t))return d;
     return t.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}
+  function estCulture(a){var t=arr(a.themes);return t.length>0&&t.some(function(x){return CULTURE[x]})}
+  function estVeille(a){var t=arr(a.themes);return t.length===0||t.some(function(x){return !CULTURE[x]})}
+  function json(u){return fetch(u,{cache:"no-cache"}).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
 
-  Promise.all([
-    fetch("articles.json",{cache:"no-cache"}).then(function(r){return r.ok?r.json():[]}).catch(function(){return []}),
-    fetch("meta.json",{cache:"no-cache"}).then(function(r){return r.ok?r.json():{}}).catch(function(){return {}})
-  ]).then(function(res){
-    ARTICLES=res[0]||[];META=res[1]||{};
+  Promise.all([json("articles.json"),json("meta.json"),json("config.json")]).then(function(res){
+    ARTICLES=res[0]||[];META=res[1]||{};CONFIG=res[2]||{themes:[],reglages:{}};
+    arr(CONFIG.themes).forEach(function(t){if(t.culture)CULTURE[t.nom]=1});
     var m=META.mise_a_jour?new Date(META.mise_a_jour):null;
     $("maj").textContent=m&&!isNaN(m)?"Mise à jour : "+m.toLocaleString("fr-FR",{dateStyle:"medium",timeStyle:"short"})+" · "+(META.nouveaux||0)+" nouveaux":"Pas encore de mise à jour";
     if(arr(META.erreurs).length)$("erreurs").textContent="⚠ "+arr(META.erreurs).length+" erreur(s) lors de la dernière collecte : "+arr(META.erreurs).join(" | ");
-    var themes={},types={};
-    arr(META.themes).forEach(function(t){themes[t]=1});
-    ARTICLES.forEach(function(a){arr(a.themes).forEach(function(t){themes[t]=1});if(a.synthese&&a.synthese.type_etude)types[a.synthese.type_etude]=1});
-    Object.keys(themes).sort().forEach(function(t){$("theme").add(new Option(t,t))});
+    var types={};ARTICLES.forEach(function(a){if(a.synthese&&a.synthese.type_etude)types[a.synthese.type_etude]=1});
     Object.keys(types).sort().forEach(function(t){$("type").add(new Option(t,t))});
-    var h=new URLSearchParams(location.hash.slice(1));
-    if(h.get("theme"))$("theme").value=h.get("theme");
-    afficher();
+    remplirThemes();afficher();
   });
 
-  ["q","theme","source","type","periode","nonlus","favoris"].forEach(function(id){
+  function remplirThemes(){
+    var sel=$("theme"),val=sel.value,noms={};
+    ARTICLES.forEach(function(a){arr(a.themes).forEach(function(t){
+      if(vue==="veille"&&CULTURE[t])return; if(vue==="culture"&&!CULTURE[t])return; noms[t]=1})});
+    arr(CONFIG.themes).forEach(function(t){if(t.actif!==false&&((vue==="culture")===!!t.culture||vue==="favoris"||vue==="corbeille"))noms[t.nom]=1});
+    sel.length=1;Object.keys(noms).sort().forEach(function(t){sel.add(new Option(t,t))});
+    sel.value=noms[val]?val:"";
+  }
+
+  $("onglets").addEventListener("click",function(e){
+    var b=e.target.closest("button");if(!b)return;
+    vue=b.dataset.v;[].forEach.call(this.children,function(x){x.classList.toggle("on",x===b)});
+    $("periode").disabled=(vue==="favoris"||vue==="corbeille");
+    remplirThemes();afficher();
+  });
+  ["q","theme","source","type","periode","nonlus"].forEach(function(id){
     $(id).addEventListener(id==="q"?"input":"change",afficher)});
 
+  function dansVue(a,v){
+    if(v==="corbeille")return !!etat.corbeille[a.id];
+    if(etat.corbeille[a.id])return false;
+    if(v==="favoris")return !!etat.favoris[a.id];
+    return v==="culture"?estCulture(a):estVeille(a);
+  }
   function filtrer(){
     var q=$("q").value.trim().toLowerCase(),th=$("theme").value,src=$("source").value,ty=$("type").value,
-        per=+$("periode").value,nl=$("nonlus").checked,fav=$("favoris").checked;
+        per=+$("periode").value,nl=$("nonlus").checked;
     var lim=new Date();lim.setDate(lim.getDate()-per);var limS=lim.toISOString().slice(0,10);
+    var parPeriode=(vue==="veille"||vue==="culture");
     return ARTICLES.filter(function(a){
-      if(fav){if(!etat.favoris[a.id])return false}else if(jourDe(a)<limS)return false;
+      if(!dansVue(a,vue))return false;
+      if(parPeriode&&jourDe(a)<limS)return false;
       if(th&&arr(a.themes).indexOf(th)<0)return false;
       if(src&&a.source!==src)return false;
       if(ty&&!(a.synthese&&a.synthese.type_etude===ty))return false;
@@ -120,49 +210,63 @@ h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(-
       return true;
     }).sort(function(a,b){return jourDe(b).localeCompare(jourDe(a))||(b.date_ajout||"").localeCompare(a.date_ajout||"")});
   }
+  function compter(){
+    var per=+$("periode").value,lim=new Date();lim.setDate(lim.getDate()-per);var limS=lim.toISOString().slice(0,10);
+    [].forEach.call($("onglets").children,function(b){
+      var v=b.dataset.v,n=ARTICLES.filter(function(a){return dansVue(a,v)&&((v!=="veille"&&v!=="culture")||jourDe(a)>=limS)}).length;
+      b.querySelector(".n").textContent=n?"("+n+")":"";
+    });
+  }
 
   function carte(a){
-    var s=a.synthese, d=document.createElement("div");
-    d.className="art"+(etat.lus[a.id]?" lu":"");d.dataset.id=a.id;
+    var s=a.synthese,d=document.createElement("div");
+    d.className="art"+(etat.lus[a.id]?" lu":"");
     var chips=arr(a.themes).map(function(t){return '<span class="chip">'+esc(t)+'</span>'}).join("");
     if(a.source==="Prépublication")chips='<span class="chip pp">Prépublication · non relue</span>'+chips;
     else if(a.statut)chips='<span class="chip">'+esc(a.statut)+'</span>'+chips;
+    if(typeof a.if2==="number")chips='<span class="chip if" title="Facteur d\'impact approximatif (OpenAlex, citations à 2 ans)">IF ≈ '+esc(a.if2)+'</span>'+chips;
     if(s&&s.type_etude)chips='<span class="chip type">'+esc(s.type_etude)+'</span>'+chips;
+    var enCorbeille=!!etat.corbeille[a.id];
     var html='<div class="t">'+esc(a.titre)+'</div>'+
-      '<div class="ligne"><button class="etoile'+(etat.favoris[a.id]?" on":"")+'" title="Favori">★</button>'+
+      '<div class="ligne"><button class="ico fav'+(etat.favoris[a.id]?" on":"")+'" title="Favori">★</button>'+
+      '<button class="ico bin" title="'+(enCorbeille?"Restaurer":"Mettre à la corbeille")+'">'+(enCorbeille?"↩":"🗑")+'</button>'+
       '<span><i>'+esc(a.revue_abrev||a.revue)+'</i>'+(a.date_pub?' · '+esc(a.date_pub):'')+'</span>'+chips+'</div>'+
       (s&&s.en_une_phrase?'<div class="phrase">'+esc(s.en_une_phrase)+'</div>':'');
     var det='<div class="detail"><div class="ligne">'+esc(a.auteurs)+'</div>';
     if(s){
-      det+='<dl>'+
-        '<dt>Question</dt><dd>'+esc(s.question)+'</dd>'+
-        '<dt>Population</dt><dd>'+esc(s.population)+'</dd>'+
+      det+='<dl><dt>Question</dt><dd>'+esc(s.question)+'</dd><dt>Population</dt><dd>'+esc(s.population)+'</dd>'+
         '<dt>Méthodes</dt><dd>'+esc(s.methodes)+'</dd>'+
         '<dt>Résultats clés</dt><dd><ul>'+arr(s.resultats).map(function(r){return '<li>'+esc(r)+'</li>'}).join("")+'</ul></dd>'+
-        '<dt>Conclusion des auteurs</dt><dd>'+esc(s.conclusion)+'</dd>'+
-        '<dt>Limites identifiables</dt><dd>'+esc(s.limites)+'</dd></dl>'+
+        '<dt>Conclusion des auteurs</dt><dd>'+esc(s.conclusion)+'</dd><dt>Limites identifiables</dt><dd>'+esc(s.limites)+'</dd></dl>'+
         '<div class="avert">Synthèse générée par IA ('+esc(s.modele||"Claude")+') à partir du seul résumé : vérifier les chiffres sur la source avant toute citation.</div>';
-    } else {
-      det+='<p class="avert">'+(a.sans_resume?"Pas de résumé disponible pour cet article.":"Synthèse non disponible (nouvel essai demain).")+'</p>';
-    }
-    det+='<div class="actions"><a href="'+esc(a.url)+'" target="_blank" rel="noopener">'+(a.source==="PubMed"?"PubMed ↗":"Prépublication ↗")+'</a>'+
-      (a.doi&&a.source==="PubMed"?'<a href="https://doi.org/'+esc(a.doi)+'" target="_blank" rel="noopener">Texte (DOI) ↗</a>':'')+
-      '<button class="btn-lu">'+(etat.lus[a.id]?"Marquer non lu":"Marquer lu")+'</button></div></div>';
+    } else det+='<p class="avert">'+(a.sans_resume?"Pas de résumé disponible pour cet article.":"Synthèse non disponible (nouvel essai à la prochaine veille).")+'</p>';
+    det+='<div class="actions"><a class="btn" href="'+esc(a.url)+'" target="_blank" rel="noopener">'+(a.source==="PubMed"?"PubMed ↗":"Prépublication ↗")+'</a>'+
+      (a.doi&&a.source==="PubMed"?'<a class="btn" href="https://doi.org/'+esc(a.doi)+'" target="_blank" rel="noopener">Texte (DOI) ↗</a>':'')+
+      '<button class="btn btn-lu">'+(etat.lus[a.id]?"Marquer non lu":"Marquer lu")+'</button></div></div>';
     d.innerHTML=html+det;
     d.querySelector(".t").addEventListener("click",function(){d.classList.toggle("ouvert")});
-    d.querySelector(".etoile").addEventListener("click",function(e){
+    d.querySelector(".fav").addEventListener("click",function(e){
       if(etat.favoris[a.id])delete etat.favoris[a.id];else etat.favoris[a.id]=1;
-      e.target.classList.toggle("on");sauver()});
+      e.target.classList.toggle("on");sauver();compter();if(vue==="favoris")retirer(d)});
+    d.querySelector(".bin").addEventListener("click",function(){
+      if(etat.corbeille[a.id])delete etat.corbeille[a.id];else etat.corbeille[a.id]=new Date().toISOString().slice(0,10);
+      sauver();compter();retirer(d)});
     d.querySelector(".btn-lu").addEventListener("click",function(e){
       if(etat.lus[a.id])delete etat.lus[a.id];else etat.lus[a.id]=1;
       d.classList.toggle("lu");e.target.textContent=etat.lus[a.id]?"Marquer non lu":"Marquer lu";sauver()});
     return d;
   }
+  function retirer(d){d.classList.add("part");setTimeout(function(){d.remove();majCompte()},250)}
+  function majCompte(){var n=$("liste").querySelectorAll(".art").length;$("compte").textContent=n+" article"+(n>1?"s":"");
+    if(!n)$("liste").innerHTML='<div class="vide">'+textesVides[vue]+'</div>'}
+  var textesVides={veille:"Aucun article pour ces filtres.",culture:"Aucun article Nature / Science pour ces filtres.",
+    favoris:"Aucun favori. Cliquez sur ★ pour en ajouter.",corbeille:"La corbeille est vide. Les articles mis à la corbeille disparaissent des listes ; ↩ pour les restaurer."};
 
   function afficher(){
+    compter();
     var l=filtrer(),c=$("liste");c.innerHTML="";
     $("compte").textContent=l.length+" article"+(l.length>1?"s":"");
-    if(!l.length){c.innerHTML='<div class="vide">Aucun article pour ces filtres.</div>';return}
+    if(!l.length){c.innerHTML='<div class="vide">'+textesVides[vue]+'</div>';return}
     var jour=null,frag=document.createDocumentFragment();
     l.slice(0,600).forEach(function(a){
       var j=jourDe(a);
@@ -170,8 +274,111 @@ h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(-
       frag.appendChild(carte(a));
     });
     c.appendChild(frag);
-    if(l.length>600){var p=document.createElement("div");p.className="vide";p.textContent="Affichage limité aux 600 premiers : affiner les filtres.";c.appendChild(p)}
+    if(l.length>600){var p=document.createElement("div");p.className="vide";p.textContent="Affichage limité aux 600 premiers : affinez les filtres.";c.appendChild(p)}
   }
+
+  /* ================= éditeur de thèmes (GitHub API) ================= */
+  var hote=location.hostname.split(".");
+  var DEPOT={owner:hote[1]==="github"?hote[0]:"noblej13490",repo:(location.pathname.split("/")[1])||"veille"};
+  var API="https://api.github.com/repos/"+DEPOT.owner+"/"+DEPOT.repo+"/contents/themes.txt";
+  var ED={sha:null,reglages:{},themes:[]};
+  function jeton(){try{return localStorage.getItem("sw_github_token")||""}catch(e){return ""}}
+  function majJeton(){var j=!!jeton();$("ed-jeton").style.display=j?"none":"block";$("ed-jeton-ok").style.display=j?"flex":"none"}
+  function msg(t,c){var m=$("ed-msg");m.textContent=t;m.className=c||""}
+  function enTetes(){var h={"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"};var j=jeton();if(j)h.Authorization="Bearer "+j;return h}
+  function b64dec(s){var b=atob(s.replace(/\s/g,""));var u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new TextDecoder().decode(u)}
+  function b64enc(s){var u=new TextEncoder().encode(s),b="";for(var i=0;i<u.length;i++)b+=String.fromCharCode(u[i]);return btoa(b)}
+
+  function analyser(txt){
+    var reg={if_minimum:"3",revues_inconnues:"exclure"},themes=[],cur={};
+    function vider(){if(Object.keys(cur).length){if(cur.nom)themes.push({nom:cur.nom,pubmed:cur.pubmed||"",preprints:cur.preprints||"",
+      actif:(cur.actif||"oui").toLowerCase()!=="non",culture:(cur.culture||"non").toLowerCase()==="oui"});else Object.assign(reg,cur)}cur={}}
+    (txt+"\n").split(/\r?\n/).forEach(function(l){l=l.trim();if(!l){vider();return}if(l[0]==="#")return;
+      var m=l.match(/^([A-Za-z_]+)\s*:\s*(.*)$/);if(m)cur[m[1].toLowerCase()]=m[2].trim()});
+    vider();return {reglages:reg,themes:themes};
+  }
+  var ENTETE=["# ============================================================",
+"#  THÈMES DE VEILLE — modifiables depuis le site (bouton « Thèmes »)",
+"#  ou directement ici sur GitHub (icône crayon)",
+"# ============================================================",
+"#  Bloc RÉGLAGES (le seul sans « nom: ») :",
+"#    if_minimum:        facteur d'impact minimum des revues (OpenAlex, 2 ans) ; 0 = pas de filtre",
+"#    revues_inconnues:  exclure | garder   (revues absentes d'OpenAlex)",
+"#  Un bloc par thème, séparé par une ligne vide :",
+"#    nom:       nom affiché dans le site",
+"#    pubmed:    requête PubMed (testable sur pubmed.ncbi.nlm.nih.gov)",
+"#    preprints: requête Europe PMC pour bioRxiv / medRxiv / Research Square (vide = aucune)",
+"#    actif:     non      -> thème en pause",
+"#    culture:   oui      -> onglet « Culture scientifique », pas de filtre d'impact",
+"#  Les lignes qui commencent par # sont ignorées.",
+"# ============================================================",""].join("\n");
+  function serialiser(){
+    var un=function(s){return String(s||"").replace(/\s*\n\s*/g," ").trim()};
+    var out=ENTETE+"\nif_minimum: "+un(ED.reglages.if_minimum)+"\nrevues_inconnues: "+un(ED.reglages.revues_inconnues)+"\n";
+    ED.themes.forEach(function(t){
+      out+="\nnom: "+un(t.nom)+"\npubmed: "+un(t.pubmed)+"\npreprints: "+un(t.preprints)+"\n";
+      if(!t.actif)out+="actif: non\n"; if(t.culture)out+="culture: oui\n";
+    });
+    return out;
+  }
+  function dessinerThemes(){
+    var c=$("ed-themes");c.innerHTML="";
+    ED.themes.forEach(function(t,i){
+      var d=document.createElement("div");d.className="theme"+(t.actif?"":" inactif");
+      d.innerHTML='<div class="ent"><input type="text" class="f-nom" placeholder="Nom du thème" value="'+esc(t.nom)+'">'+
+        '<label><input type="checkbox" class="f-actif"'+(t.actif?" checked":"")+'> actif</label>'+
+        '<label title="Onglet Culture scientifique, sans filtre d\'impact"><input type="checkbox" class="f-culture"'+(t.culture?" checked":"")+'> culture</label>'+
+        '<button class="btn dang f-suppr">Supprimer</button></div>'+
+        '<label>Requête PubMed</label><textarea class="f-pubmed" placeholder=\'ex. belatacept[tiab] OR "costimulation blockade"[tiab]\'>'+esc(t.pubmed)+'</textarea>'+
+        '<div class="rangee"><a class="btn f-test-pm" target="_blank" rel="noopener">Tester sur PubMed ↗</a></div>'+
+        '<label>Requête prépublications (Europe PMC : bioRxiv, medRxiv…) — vide = aucune</label><textarea class="f-pp" placeholder=\'ex. belatacept OR "costimulation blockade"\'>'+esc(t.preprints)+'</textarea>'+
+        '<div class="rangee"><a class="btn f-test-pp" target="_blank" rel="noopener">Tester sur Europe PMC ↗</a></div>';
+      function maj(){
+        t.nom=d.querySelector(".f-nom").value;t.pubmed=d.querySelector(".f-pubmed").value;t.preprints=d.querySelector(".f-pp").value;
+        t.actif=d.querySelector(".f-actif").checked;t.culture=d.querySelector(".f-culture").checked;
+        d.classList.toggle("inactif",!t.actif);
+        d.querySelector(".f-test-pm").href="https://pubmed.ncbi.nlm.nih.gov/?sort=date&term="+encodeURIComponent(t.pubmed);
+        d.querySelector(".f-test-pp").href="https://europepmc.org/search?query="+encodeURIComponent("("+t.preprints+") AND SRC:PPR");
+      }
+      d.addEventListener("input",maj);d.addEventListener("change",maj);maj();
+      d.querySelector(".f-suppr").addEventListener("click",function(){
+        if(confirm("Supprimer le thème « "+(t.nom||"sans nom")+" » ?")){ED.themes.splice(i,1);dessinerThemes()}});
+      c.appendChild(d);
+    });
+  }
+  function ouvrirEditeur(){
+    $("editeur").classList.add("on");document.body.style.overflow="hidden";majJeton();msg("Chargement des thèmes…");
+    fetch(API+"?ref=main&t="+Date.now(),{headers:enTetes()}).then(function(r){if(!r.ok)throw new Error("GitHub "+r.status);return r.json()})
+    .then(function(f){ED.sha=f.sha;var p=analyser(b64dec(f.content));ED.reglages=p.reglages;ED.themes=p.themes;
+      $("ed-if").value=ED.reglages.if_minimum;$("ed-inconnues").value=ED.reglages.revues_inconnues==="garder"?"garder":"exclure";
+      dessinerThemes();msg("")})
+    .catch(function(e){msg("Impossible de lire themes.txt ("+e.message+").","err")});
+  }
+  function fermerEditeur(){$("editeur").classList.remove("on");document.body.style.overflow=""}
+  $("ouvrir-editeur").addEventListener("click",ouvrirEditeur);
+  $("fermer-editeur").addEventListener("click",fermerEditeur);
+  $("editeur").addEventListener("click",function(e){if(e.target===this)fermerEditeur()});
+  $("garder-jeton").addEventListener("click",function(){var v=$("jeton").value.trim();if(!v)return;
+    try{localStorage.setItem("sw_github_token",v)}catch(e){msg("Ce navigateur refuse l'enregistrement local.","err");return}
+    $("jeton").value="";majJeton();msg("Jeton enregistré.","ok")});
+  $("oublier-jeton").addEventListener("click",function(){try{localStorage.removeItem("sw_github_token")}catch(e){}majJeton();msg("Jeton supprimé de cet appareil.","ok")});
+  $("ajouter-theme").addEventListener("click",function(){ED.themes.push({nom:"",pubmed:"",preprints:"",actif:true,culture:false});dessinerThemes();
+    var t=$("ed-themes").lastChild;t.scrollIntoView({behavior:"smooth",block:"center"});t.querySelector(".f-nom").focus()});
+  $("enregistrer").addEventListener("click",function(){
+    if(!jeton()){msg("Enregistrez d'abord un jeton GitHub (en haut).","err");$("ed-jeton").scrollIntoView({behavior:"smooth"});return}
+    ED.reglages.if_minimum=$("ed-if").value===""?"0":$("ed-if").value;ED.reglages.revues_inconnues=$("ed-inconnues").value;
+    var noms={},pb=null;
+    ED.themes.forEach(function(t){var n=t.nom.trim();if(!n)pb="Un thème n'a pas de nom.";else if(noms[n.toLowerCase()])pb="Deux thèmes s'appellent « "+n+" ».";
+      else if(!t.pubmed.trim()&&!t.preprints.trim())pb="Le thème « "+n+" » n'a aucune requête.";noms[n.toLowerCase()]=1;t.nom=n});
+    if(pb){msg(pb,"err");return}
+    msg("Enregistrement…");$("enregistrer").disabled=true;
+    fetch(API,{method:"PUT",headers:Object.assign(enTetes(),{"Content-Type":"application/json"}),
+      body:JSON.stringify({message:"Thèmes modifiés depuis le site",content:b64enc(serialiser()),sha:ED.sha,branch:"main"})})
+    .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error((r.status===401?"jeton invalide ou expiré":r.status===403||r.status===404?"jeton sans droit d'écriture sur ce dépôt":r.status===409?"le fichier a changé entre-temps, rouvrez l'éditeur":(j.message||r.status)));return j})})
+    .then(function(j){ED.sha=j.content&&j.content.sha;msg("✓ Enregistré. La veille se relance : nouveaux résultats dans ~10 minutes.","ok")})
+    .catch(function(e){msg("Échec : "+e.message,"err")})
+    .finally(function(){$("enregistrer").disabled=false});
+  });
 })();
 </script>
 </body>
