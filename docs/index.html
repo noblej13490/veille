@@ -63,8 +63,9 @@ h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(-
 .vide{color:var(--mute);padding:30px 0;text-align:center}
 .erreurs{font-size:12px;color:var(--danger);padding-top:4px}
 /* éditeur de thèmes */
-#editeur{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:none;overflow:auto;padding:20px 10px}
-#editeur.on{display:block}
+#editeur,.dlg{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:none;overflow:auto;padding:20px 10px}
+#editeur.on,.dlg.on{display:block}
+#nt-msg.ok{color:var(--okc)}#nt-msg.err{color:var(--danger)}
 .panneau{background:var(--card);max-width:820px;margin:0 auto;border-radius:10px;padding:16px 18px;border:1px solid var(--line)}
 .panneau h2{margin:0 0 4px;font-size:18px;color:var(--acc)}
 .panneau h3{font-size:14px;margin:18px 0 6px;color:var(--acc)}
@@ -143,11 +144,31 @@ h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(-
   <div class="rangee"><a class="btn" id="ed-test-revue" target="_blank" rel="noopener">Vérifier la dernière ligne sur PubMed ↗</a>
    <span class="aide">L'abréviation est celle affichée en italique sous chaque article (ex. « Kidney Int », « Am J Transplant »). La liste ne s'applique ni aux prépublications ni aux thèmes « culture ».</span></div>
 
+  <h3>Fichier de notes (bouton 📝)</h3>
+  <p class="aide">Votre fichier R Markdown dans un dépôt GitHub <b>privé</b>. Ces réglages restent sur cet appareil (ils ne sont pas publiés). Le jeton doit avoir accès à ce dépôt (Contents : Read and write).</p>
+  <div class="deux">
+   <div><label for="ed-notes-depot">Dépôt (propriétaire/nom)</label><input type="text" id="ed-notes-depot" placeholder="noblej13490/notes" autocomplete="off"></div>
+   <div><label for="ed-notes-fichier">Chemin du fichier dans le dépôt</label><input type="text" id="ed-notes-fichier" placeholder="biblio.Rmd" autocomplete="off"></div>
+  </div>
+  <div class="rangee"><button class="btn" id="ed-notes-test">Tester l'accès</button><span id="ed-notes-msg" class="aide"></span></div>
+
   <h3>Thèmes</h3>
   <div id="ed-themes"></div>
   <button class="btn" id="ajouter-theme">＋ Ajouter un thème</button>
 
   <div class="barre"><button class="btn prim" id="enregistrer">Enregistrer sur GitHub</button><span id="ed-msg"></span></div>
+ </div>
+</div>
+
+<div id="notes-dlg" class="dlg" role="dialog" aria-modal="true">
+ <div class="panneau">
+  <div class="rangee" style="margin-top:0;justify-content:space-between"><h2>Ajouter à mes notes</h2><button class="btn" id="nt-fermer">✕ Fermer</button></div>
+  <p class="aide" id="nt-titre"></p>
+  <label for="nt-section">Section (présélection automatique, à vérifier)</label>
+  <select id="nt-section"></select>
+  <label for="nt-texte">Texte ajouté (modifiable)</label>
+  <textarea id="nt-texte" style="min-height:150px;font-family:inherit;font-size:14px"></textarea>
+  <div class="barre"><button class="btn prim" id="nt-ok">Ajouter au fichier</button><button class="btn" id="nt-copier">Copier seulement</button><span id="nt-msg"></span></div>
  </div>
 </div>
 
@@ -269,6 +290,7 @@ h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(-
       '<button class="ico fav'+(etat.favoris[a.id]?" on":"")+'" title="Favori (temporaire : disparaît après 3 mois)">★</button>'+
       '<button class="ico garde'+(garde?" on":"")+'" title="'+(garde?"Retirer de « À garder »":"À garder (conservé définitivement)")+'">📁</button>'+
       '<button class="ico bin" title="'+(enCorbeille?"Restaurer":"Mettre à la corbeille")+'">'+(enCorbeille?"↩":"🗑")+'</button>'+
+      '<button class="ico note" title="Ajouter à mes notes (R Markdown)">📝</button>'+
       '<span><i>'+esc(a.revue_abrev||a.revue)+'</i>'+(a.date_pub?' · '+esc(a.date_pub):'')+'</span>'+chips+'</div>'+
       (s&&s.en_une_phrase?'<div class="phrase">'+esc(s.en_une_phrase)+'</div>':'');
     var det='<div class="detail"><div class="ligne">'+esc(a.auteurs)+'</div>';
@@ -294,6 +316,7 @@ h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(-
       else etat.garder[a.id]=a;
       e.target.classList.toggle("on",!!etat.garder[a.id]);e.target.title=etat.garder[a.id]?"Retirer de « À garder »":"À garder (conservé définitivement)";
       sauver();compter();if(vue==="garder")retirer(d)});
+    d.querySelector(".note").addEventListener("click",function(){ouvrirNote(a)});
     d.querySelector(".bin").addEventListener("click",function(){
       if(etat.corbeille[a.id])delete etat.corbeille[a.id];else etat.corbeille[a.id]=new Date().toISOString().slice(0,10);
       sauver();compter();retirer(d)});
@@ -462,6 +485,114 @@ h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(-
     .then(function(j){ED.sha=j.content&&j.content.sha;msg("✓ Enregistré. La veille se relance : nouveaux résultats dans ~10 minutes.","ok")})
     .catch(function(e){msg("Échec : "+e.message,"err")})
     .finally(function(){$("enregistrer").disabled=false});
+  });
+
+  /* ================= notes R Markdown (dépôt GitHub privé) ================= */
+  var NOTES={depot:"",fichier:""},NT={a:null,sha:null,lignes:null,titres:[]};
+  try{Object.assign(NOTES,JSON.parse(localStorage.getItem("sw_notes")||"{}"))}catch(e){}
+  $("ed-notes-depot").value=NOTES.depot||"";$("ed-notes-fichier").value=NOTES.fichier||"";
+  function garderNotes(){NOTES.depot=$("ed-notes-depot").value.trim().replace(/^https:\/\/github\.com\//,"").replace(/\/$/,"");
+    NOTES.fichier=$("ed-notes-fichier").value.trim().replace(/^\//,"");try{localStorage.setItem("sw_notes",JSON.stringify(NOTES))}catch(e){}}
+  $("ed-notes-depot").addEventListener("change",garderNotes);$("ed-notes-fichier").addEventListener("change",garderNotes);
+  function urlNotes(){return "https://api.github.com/repos/"+NOTES.depot+"/contents/"+NOTES.fichier.split("/").map(encodeURIComponent).join("/")}
+  function erreurGH(r){return r.status===401?"jeton invalide ou expiré":r.status===404?"dépôt ou fichier introuvable, ou jeton sans accès à ce dépôt":r.status===403?"jeton sans droit d'écriture sur ce dépôt":r.status===409?"le fichier a changé entre-temps : réessayez":"erreur GitHub "+r.status}
+  function lireNotes(){
+    if(!NOTES.depot||!NOTES.fichier)return Promise.reject(new Error("indiquez le dépôt et le fichier dans ⚙ Thèmes > Fichier de notes"));
+    if(!jeton())return Promise.reject(new Error("enregistrez d'abord un jeton GitHub dans ⚙ Thèmes"));
+    return fetch(urlNotes()+"?t="+Date.now(),{headers:enTetes()}).then(function(r){if(!r.ok)throw new Error(erreurGH(r));return r.json()})
+      .then(function(f){if(!f.content)throw new Error("fichier trop gros pour l'API (plus de 1 Mo)");return {sha:f.sha,texte:b64dec(f.content)}});
+  }
+  $("ed-notes-test").addEventListener("click",function(){garderNotes();var m=$("ed-notes-msg");m.textContent="Test…";
+    lireNotes().then(function(f){var n=titresRmd(f.texte.split("\n")).length;m.textContent="✓ Accès en lecture OK : "+n+" titres trouvés."})
+    .catch(function(e){m.textContent="✗ "+e.message})});
+
+  // titres Markdown hors en-tête YAML et hors blocs de code
+  function titresRmd(lignes){
+    var t=[],code=false,yaml=lignes[0]&&lignes[0].trim()==="---",chemin=[];
+    for(var i=0;i<lignes.length;i++){var l=lignes[i];
+      if(yaml){if(i>0&&/^(---|\.\.\.)\s*$/.test(l))yaml=false;continue}
+      if(/^\s*(```|~~~)/.test(l)){code=!code;continue}
+      if(code)continue;
+      var m=l.match(/^(#{1,6})\s+(.+?)\s*#*\s*$/);if(!m)continue;
+      var niv=m[1].length,txt=m[2].replace(/\{[^}]*\}\s*$/,"").trim();
+      chemin=chemin.slice(0,niv-1);chemin[niv-1]=txt;
+      t.push({ligne:i,niveau:niv,texte:txt,chemin:chemin.filter(Boolean).join(" › ")});
+    }
+    return t;
+  }
+  var VIDES={"dans":1,"avec":1,"pour":1,"sans":1,"plus":1,"from":1,"with":1,"after":1,"study":1,"patients":1,"patient":1,"trial":1,"versus":1,"between":1,"among":1,"their":1,"these":1,"cette":1,"selon":1,"chez":1,"wtc2025":1,"wtc":1,"sft":1,"sfi":1,"2024":1,"2025":1,"2026":1,"usa":1,"france":1,"the":1,"and":1,"des":1,"les":1,"une":1,"etude":1,"using":1,"based":1,"role":1,"effect":1,"impact":1,"analysis":1,"new":1,"mediated":1,"regulates":1,"expression":1,"human":1,"humans":1,"cells":1,"cell":1,"dependent":1,"manner":1,"late":1,"early":1,"novel":1,"results":1,"week":1,"outcomes":1};
+  var COURTS={"nk":1,"c3":1,"c5":1,"iga":1,"hla":1,"dsa":1,"cmv":1,"bkv":1,"ebv":1,"gem":1,"hta":1,"car":1,"tac":1,"mmf":1,"atg":1,"il6":1,"ivig":1};
+  var SYN={rejection:["rejet"],rejections:["rejet"],abmr:["amr","rejet","anticorps"],tcmr:["rejet"],antibody:["anticorps"],antibodies:["anticorps"],
+    kidney:["rein","nephrologie"],renal:["rein","nephrologie"],transplant:["transplantation","greffe","tx"],transplantation:["greffe","tx"],recipients:["transplantation","greffe"],
+    cytomegalovirus:["cmv"],polyomavirus:["bkv"],bk:["bkv"],hypertension:["hta"],membranous:["gem"],vasculitis:["anca"],diabetes:["diabete"],diabetic:["diabete"],
+    donor:["donneur"],specific:["dsa"],nephrotic:["nephrotiques","syndrome"],glomerulopathy:["gnc3"],c3g:["gnc3"],immunoglobulin:["ivig","igiv"],
+    xenotransplantation:["xenotransplantation"],pig:["xenotransplantation"],regulatory:["treg","tregs"],treg:["tregs"],tregs:["treg"],
+    metabolism:["metabolisme"],metabolic:["metabolisme"],vaccine:["vaccination"],vaccines:["vaccination"],skin:["cutane"],cancer:["oncologie"],
+    tolerance:["tolerance"],complement:["complement"],nephrin:["nephrine"],april:["baff"],baff:["april"]};
+  function mots(s){var l=String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").split(/[^a-z0-9]+/)
+      .filter(function(w){return (w.length>=3||COURTS[w])&&!VIDES[w]});
+    l.slice().forEach(function(w){if(/^anti./.test(w)&&w.length>6)l.push(w.slice(4));if(w==="regs")l.push("tregs","treg");(SYN[w]||[]).forEach(function(x){l.push(x)})});
+    if(/\bc3\b/.test(l.join(" "))&&l.indexOf("glomerulopathy")>=0)l.push("gnc3");
+    return l}
+  function prefixe(a,b){var n=0;while(n<a.length&&n<b.length&&a[n]===b[n])n++;return n}
+  function suggerer(a,titres){
+    var sac={};[a.titre,arr(a.themes).join(" "),a.synthese&&a.synthese.question,a.synthese&&a.synthese.en_une_phrase,a.synthese&&a.synthese.methodes]
+      .forEach(function(x){mots(x).forEach(function(w){sac[w]=1})});
+    var cles=Object.keys(sac),df={},N=titres.length;
+    titres.forEach(function(h){var u={};mots(h.texte).forEach(function(w){u[w]=1});Object.keys(u).forEach(function(w){df[w]=(df[w]||0)+1})});
+    function idf(w){return Math.log(1+N/(df[w]||1))}
+    function corr(w){if(sac[w])return 1;for(var i=0;i<cles.length;i++){var k=cles[i];if(k.length>=6&&w.length>=6&&prefixe(k,w)>=6)return 0.6}return 0}
+    var meilleur=-1,score=0;
+    titres.forEach(function(h,i){
+      var propres={},parents={};mots(h.texte).forEach(function(w){propres[w]=1});
+      mots(h.chemin).forEach(function(w){if(!propres[w])parents[w]=1});
+      var sc=0;Object.keys(propres).forEach(function(w){sc+=2*idf(w)*corr(w)});
+      Object.keys(parents).forEach(function(w){sc+=0.7*idf(w)*corr(w)});
+      sc=sc/(1+0.3*Object.keys(propres).length);
+      if(sc>score){score=sc;meilleur=i}});
+    return meilleur;
+  }
+  function texteNote(a){
+    var s=a.synthese||{},an=String(a.date_pub||"").slice(0,4),src=(a.revue_abrev||a.revue||"")+(an?" "+an:"");
+    var l=["**"+a.titre+"** ("+src+(s.type_etude?", "+s.type_etude:"")+")"+(s.en_une_phrase?" : "+s.en_une_phrase:"")];
+    if(s.population)l.push("Population : "+s.population);
+    var r=arr(s.resultats).slice(0,3);if(r.length)l.push("Résultats : "+r.join(" ; "));
+    if(s.limites)l.push("Limites : "+s.limites);
+    l.push("Ref : <"+a.url+">"+(a.doi?" ; DOI "+a.doi:""));
+    return l.join("\n");
+  }
+  function ouvrirNote(a){
+    NT.a=a;$("nt-titre").textContent=a.titre;$("nt-texte").value=texteNote(a);$("nt-msg").textContent="";$("nt-msg").className="";
+    var sel=$("nt-section");sel.length=0;sel.add(new Option("Chargement des sections…",""));$("nt-ok").disabled=true;
+    $("notes-dlg").classList.add("on");document.body.style.overflow="hidden";
+    lireNotes().then(function(f){
+      NT.sha=f.sha;NT.lignes=f.texte.split("\n");NT.titres=titresRmd(NT.lignes);sel.length=0;
+      NT.titres.forEach(function(h,i){sel.add(new Option("\u2003".repeat(h.niveau-1)+h.texte,i))});
+      var k=suggerer(a,NT.titres);sel.value=k>=0?k:0;$("nt-ok").disabled=!NT.titres.length;
+      if(!NT.titres.length)msgNote("Aucun titre (#, ##…) trouvé dans le fichier.","err");
+    }).catch(function(e){sel.length=0;sel.add(new Option("—",""));msgNote(e.message+". « Copier seulement » reste possible.","err")});
+  }
+  function msgNote(t,c){$("nt-msg").textContent=t;$("nt-msg").className=c||""}
+  function fermerNote(){$("notes-dlg").classList.remove("on");document.body.style.overflow=""}
+  $("nt-fermer").addEventListener("click",fermerNote);
+  $("notes-dlg").addEventListener("click",function(e){if(e.target===this)fermerNote()});
+  $("nt-copier").addEventListener("click",function(){var t=$("nt-texte").value;
+    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){msgNote("✓ Copié : collez-le dans RStudio.","ok")})
+    .catch(function(){$("nt-texte").select();msgNote("Sélectionné : faites Cmd+C.","ok")})});
+  $("nt-ok").addEventListener("click",function(){
+    var h=NT.titres[+$("nt-section").value];if(!h)return;
+    var ajout=$("nt-texte").value.replace(/\s+$/,"");if(!ajout){msgNote("Le texte est vide.","err");return}
+    // insertion juste sous le titre choisi, avant son premier sous-titre (ou le titre suivant)
+    var suivant=NT.titres.filter(function(x){return x.ligne>h.ligne})[0],fin=suivant?suivant.ligne:NT.lignes.length;
+    while(fin>h.ligne+1&&NT.lignes[fin-1].trim()==="")fin--;
+    var lignes=NT.lignes.slice(0,fin).concat(["",ajout,""],NT.lignes.slice(fin));
+    $("nt-ok").disabled=true;msgNote("Enregistrement…");
+    fetch(urlNotes(),{method:"PUT",headers:Object.assign(enTetes(),{"Content-Type":"application/json"}),
+      body:JSON.stringify({message:"Veille : note ajoutée ("+(NT.a.pmid?"PMID "+NT.a.pmid:NT.a.id)+") dans « "+h.texte+" »",content:b64enc(lignes.join("\n")),sha:NT.sha})})
+    .then(function(r){if(!r.ok)throw new Error(erreurGH(r));return r.json()})
+    .then(function(j){NT.sha=j.content&&j.content.sha;NT.lignes=lignes;NT.titres=titresRmd(lignes);
+      msgNote("✓ Ajouté dans « "+h.texte+" ». Dans RStudio : git pull.","ok")})
+    .catch(function(e){msgNote("Échec : "+e.message,"err")}).finally(function(){$("nt-ok").disabled=false});
   });
 })();
 </script>

@@ -82,6 +82,7 @@ Les secrets ne sont jamais visibles publiquement, même dans un dépôt public.
 - **Lu / non lu** : ouvrir une synthèse marque l'article comme lu ; le rond ● / ○ bascule à la main ; « ✓ Tout marquer lu » traite la liste affichée. Le chiffre des onglets Ma veille et Culture = articles non lus.
 - **★ Favoris** = à lire plus tard (disparaît avec l'article après 3 mois). **📁 À garder** = conservé définitivement, exportable vers Zotero (RIS).
 - Ces marqueurs sont enregistrés **dans le navigateur de chaque appareil** (sur iPhone, l'icône d'écran d'accueil et Safari sont deux espaces séparés). Pour les transférer : onglet À garder > **Sauvegarder**, puis **Importer** sur l'autre appareil.
+- **📝 Notes** : ajoute 4 à 5 lignes (synthèse + lien) dans votre fichier R Markdown, sous la section choisie (présélection automatique à vérifier). Le fichier doit être dans un dépôt GitHub **privé** ; réglages dans ⚙ Thèmes > Fichier de notes. Faire `git pull` dans RStudio avant d'éditer le fichier.
 - **Durée de conservation** : les articles disparaissent automatiquement 3 mois après leur apparition, sauf ceux rangés dans À garder.
 - **Liste de revues** : seuls les articles PubMed des revues listées (abréviation PubMed, ex. « Kidney Int ») sont gardés. La liste ne s'applique pas aux prépublications ni aux thèmes « culture ». Modifier la liste ou un thème déclenche un rattrapage sur 14 jours.
 - **Historique** : le site affiche les 90 derniers jours. Tout est conservé, mois par mois, dans `docs/archive/`.
