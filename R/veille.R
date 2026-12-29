@@ -24,9 +24,8 @@ CFG <- list(
   flux            = "docs/articles.json",
   meta            = "docs/meta.json",
   archive         = "docs/archive",
-  revues          = "docs/revues.json",   # cache des facteurs d'impact (OpenAlex)
   config          = "docs/config.json",   # thèmes et réglages lus par le site
-  jours_cache_if  = 180L
+  jours_rattrapage = 14L                  # thème nouveau ou modifié : on remonte 14 jours
 )
 
 `%||%` <- function(a, b) if (is.null(a) || length(a) == 0 || (length(a) == 1 && is.na(a))) b else a
@@ -34,7 +33,7 @@ log_msg <- function(...) cat(format(Sys.time(), "%H:%M:%S"), ..., "\n")
 aujourdhui <- function() as.Date(format(Sys.time(), tz = "Europe/Paris"))
 
 # --------------------------------------------------------------------------- thèmes
-REGLAGES_DEFAUT <- list(if_minimum = 3, revues_inconnues = "exclure")
+REGLAGES_DEFAUT <- list(filtre_revues = "liste", revues = "")
 
 # Un bloc avec « nom: » = un thème ; le bloc sans « nom: » = les réglages.
 lire_config <- function(fichier = CFG$themes) {
@@ -57,9 +56,9 @@ lire_config <- function(fichier = CFG$themes) {
     m <- regmatches(l, regexec("^([A-Za-z_]+)\\s*:\\s*(.*)$", l))[[1]]
     if (length(m) == 3) cur[[tolower(m[2])]] <- trimws(m[3])
   }
-  reglages$if_minimum <- suppressWarnings(as.numeric(sub(",", ".", reglages$if_minimum)))
-  if (is.na(reglages$if_minimum)) reglages$if_minimum <- 0
-  reglages$revues_inconnues <- if (identical(tolower(reglages$revues_inconnues), "garder")) "garder" else "exclure"
+  reglages$filtre_revues <- if (identical(tolower(reglages$filtre_revues), "aucun")) "aucun" else "liste"
+  reglages$liste_revues <- unique(Filter(nzchar, trimws(strsplit(reglages$revues %||% "", ";")[[1]])))
+  if (!length(reglages$liste_revues)) reglages$filtre_revues <- "aucun"
   list(themes = themes, reglages = reglages)
 }
 lire_themes <- function(fichier = CFG$themes) Filter(function(t) t$actif, lire_config(fichier)$themes)
@@ -149,13 +148,12 @@ pubmed_analyser <- function(n) {
     auteurs = auteurs,
     revue = texte(art, "./Journal/Title"),
     revue_abrev = texte(art, "./Journal/ISOAbbreviation"),
+    revue_ta = texte(n, "./MedlineCitation/MedlineJournalInfo/MedlineTA"),
     date_pub = date_pub,
     date_ajout = date_ajout %||% as.character(aujourdhui()),
     source = "PubMed",
     statut = if (identical(statut, "aheadofprint")) "Ahead of print" else NA_character_,
     types = xml_text(xml_find_all(art, "./PublicationTypeList/PublicationType")),
-    issns = unique(na.omit(c(xml_text(xml_find_all(art, "./Journal/ISSN")),
-                             texte(n, "./MedlineCitation/MedlineJournalInfo/ISSNLinking")))),
     url = paste0("https://pubmed.ncbi.nlm.nih.gov/", pmid, "/"),
     resume = resume
   )
@@ -215,52 +213,26 @@ epmc_resume <- function(ppr_id) {
   if (length(res)) sans_html(res[[1]]$abstractText) else ""
 }
 
-# --------------------------------------------------------------------------- facteur d'impact (OpenAlex)
-# « 2yr_mean_citedness » d'OpenAlex : citations reçues l'an dernier par les articles des 2 années
-# précédentes. Même principe que l'impact factor de Clarivate, valeurs proches mais pas identiques.
-lire_cache_if <- function() if (file.exists(CFG$revues)) fromJSON(CFG$revues, simplifyVector = FALSE) else list()
+# --------------------------------------------------------------------------- liste de revues
+norm_revue <- function(x) gsub("[^a-z0-9]", "", tolower(x %||% ""))
 
-completer_cache_if <- function(cache, issns) {
-  frais <- function(i) !is.null(cache[[i]]) && as.Date(cache[[i]]$maj %||% "1900-01-01") >= aujourdhui() - CFG$jours_cache_if
-  a_chercher <- unique(issns[!vapply(issns, frais, TRUE)])
-  if (!length(a_chercher)) return(cache)
-  cle <- Sys.getenv("OPENALEX_API_KEY")
-  for (lot in split(a_chercher, ceiling(seq_along(a_chercher) / 50))) {
-    req <- requete("https://api.openalex.org/sources") |>
-      req_url_query(filter = paste0("issn:", paste(lot, collapse = "|")), per_page = 100,
-                    select = "display_name,issn,summary_stats")
-    if (nzchar(cle)) req <- req_url_query(req, api_key = cle)
-    if (nzchar(Sys.getenv("NCBI_EMAIL"))) req <- req_url_query(req, mailto = Sys.getenv("NCBI_EMAIL"))
-    res <- resp_body_json(req_perform(req))$results
-    trouves <- character(0)
-    for (src in res) {
-      v <- src$summary_stats$`2yr_mean_citedness`
-      for (i in unlist(src$issn)) {
-        cache[[i]] <- list(nom = src$display_name, if2 = if (is.null(v)) NA else round(v, 1), maj = as.character(aujourdhui()))
-        trouves <- c(trouves, i)
-      }
-    }
-    for (i in setdiff(lot, trouves)) cache[[i]] <- list(nom = NA, if2 = NA, maj = as.character(aujourdhui()))
-    Sys.sleep(0.2)
-  }
-  cache
-}
-
-# NA = revue inconnue d'OpenAlex ; NULL = pas encore vérifiée (OpenAlex injoignable)
-impact_article <- function(it, cache) {
-  if (!length(it$issns)) return(NA_real_)
-  ent <- lapply(it$issns, function(i) cache[[i]])
-  if (any(vapply(ent, is.null, TRUE))) return(NULL)
-  v <- suppressWarnings(as.numeric(unlist(lapply(ent, function(e) e$if2 %||% NA))))
-  if (all(is.na(v))) NA_real_ else max(v, na.rm = TRUE)
+# filtre ajouté à la requête PubMed des thèmes (sauf thèmes « culture »)
+clause_revues <- function(reglages) {
+  if (reglages$filtre_revues != "liste") return("")
+  paste0(" AND (", paste0('"', gsub('"', "", reglages$liste_revues), '"[ta]', collapse = " OR "), ")")
 }
 
 garder_article <- function(it, reglages, culture) {
-  if (!identical(it$source, "PubMed")) return(TRUE)           # prépublications : pas d'IF
-  if (length(intersect(it$themes, culture))) return(TRUE)       # thèmes « culture » : pas de filtre
-  if (isTRUE(it$if_non_verifie)) return(TRUE)                   # OpenAlex injoignable : on garde
-  if (is.null(it$if2) || is.na(it$if2)) return(reglages$revues_inconnues == "garder")
-  it$if2 >= reglages$if_minimum
+  if (!identical(it$source, "PubMed")) return(TRUE)              # prépublications : pas de filtre
+  if (length(intersect(it$themes, culture))) return(TRUE)          # thèmes « culture » : pas de filtre
+  if (reglages$filtre_revues != "liste") return(TRUE)
+  any(c(norm_revue(it$revue_ta), norm_revue(it$revue_abrev)) %in% norm_revue(reglages$liste_revues))
+}
+
+signature <- function(th, reglages) {
+  f <- tempfile(); on.exit(unlink(f))
+  writeLines(c(th$pubmed %||% "", th$preprints %||% "", if (!th$culture) clause_revues(reglages)), f, useBytes = TRUE)
+  unname(tools::md5sum(f))
 }
 
 # --------------------------------------------------------------------------- Claude
@@ -370,8 +342,8 @@ cle_article <- function(it) if (!is.na(it$doi %||% NA) && nzchar(it$doi)) tolowe
 normaliser <- function(it) {   # après lecture JSON (listes -> vecteurs)
   it$themes <- as.character(unlist(it$themes))
   it$types  <- as.character(unlist(it$types))
-  it$issns  <- as.character(unlist(it$issns))
-  for (k in c("pmid", "doi", "statut", "date_pub", "revue_abrev"))
+  it$issns <- NULL; it$if2 <- NULL
+  for (k in c("pmid", "doi", "statut", "date_pub", "revue_abrev", "revue_ta"))
     if (is.null(it[[k]])) it[k] <- list(NA_character_)
   if (!is.null(it$synthese)) it$synthese$resultats <- as.character(unlist(it$synthese$resultats))
   it
@@ -385,8 +357,7 @@ lire_json <- function(f) {
 
 pour_json <- function(it) {
   it$resume <- NULL                      # les résumés (droits des éditeurs) ne sont pas publiés
-  it$themes <- I(it$themes); it$types <- I(it$types); it$issns <- I(it$issns %||% character(0))
-  it$if_non_verifie <- NULL
+  it$themes <- I(it$themes); it$types <- I(it$types); it$issns <- NULL
   if (!is.null(it$synthese)) it$synthese$resultats <- I(it$synthese$resultats)
   it
 }
@@ -403,8 +374,10 @@ main <- function() {
   themes <- Filter(function(t) t$actif, config$themes)
   reglages <- config$reglages
   THEMES_CULTURE <<- vapply(Filter(function(t) t$culture, config$themes), `[[`, "", "nom")
-  log_msg(length(themes), "thèmes actifs ; fenêtre de", CFG$jours_recherche, "jours ; IF minimum",
-          reglages$if_minimum, "; revues inconnues :", reglages$revues_inconnues)
+  log_msg(length(themes), "thèmes actifs ; fenêtre de", CFG$jours_recherche, "jours ; filtre revues :",
+          reglages$filtre_revues, "(", length(reglages$liste_revues), "revues )")
+  anciennes_sig <- tryCatch(fromJSON(CFG$config, simplifyVector = FALSE)$signatures, error = function(e) NULL) %||% list()
+  signatures <- list()
   fin <- aujourdhui()
 
   # 1. articles existants + index de dédoublonnage (par DOI et par identifiant)
@@ -432,8 +405,12 @@ main <- function() {
   # 2. collecte
   for (th in themes) {
     n_pm <- n_pp <- 0
+    sig <- signature(th, reglages); signatures[[th$nom]] <- sig
+    jours <- if (identical(anciennes_sig[[th$nom]], sig)) CFG$jours_recherche else CFG$jours_rattrapage
+    if (jours > CFG$jours_recherche) log_msg("  thème nouveau ou modifié :", th$nom, "-> rattrapage sur", jours, "jours")
     if (nzchar(th$pubmed %||% "")) tryCatch({
-      ids <- pubmed_rechercher(th$pubmed, CFG$jours_recherche)
+      terme <- if (th$culture) th$pubmed else paste0("(", th$pubmed, ")", clause_revues(reglages))
+      ids <- pubmed_rechercher(terme, jours)
       n_pm <- length(ids)
       a_telecharger <- character(0)
       for (id in ids) {
@@ -441,36 +418,26 @@ main <- function() {
         if (is.null(pos)) a_telecharger <- c(a_telecharger, id) else ajouter_theme(pos, th$nom)
       }
       for (it in pubmed_recuperer(a_telecharger)) ajouter(it, th$nom)
-    }, error = function(e) erreurs <<- c(erreurs, sprintf("PubMed / %s : %s", th$nom, conditionMessage(e))))
+    }, error = function(e) { signatures[[th$nom]] <<- NULL
+         erreurs <<- c(erreurs, sprintf("PubMed / %s : %s", th$nom, conditionMessage(e))) })
     if (nzchar(th$preprints %||% "")) tryCatch({
-      res <- epmc_rechercher(th$preprints, fin - 7, fin)  # 7 j : Europe PMC indexe avec retard
+      res <- epmc_rechercher(th$preprints, fin - max(7, jours), fin)  # ≥ 7 j : Europe PMC indexe avec retard
       n_pp <- length(res)
       for (it in res) ajouter(it, th$nom)
-    }, error = function(e) erreurs <<- c(erreurs, sprintf("Prépublications / %s : %s", th$nom, conditionMessage(e))))
+    }, error = function(e) { signatures[[th$nom]] <<- NULL
+         erreurs <<- c(erreurs, sprintf("Prépublications / %s : %s", th$nom, conditionMessage(e))) })
     log_msg(sprintf("  %-35s PubMed %4d | prépublications %4d", th$nom, n_pm, n_pp))
     bilan[[th$nom]] <- list(pubmed = n_pm, preprints = n_pp)
   }
   log_msg(length(nouveaux), "nouveaux articles collectés")
 
-  # 2 bis. facteur d'impact et filtre (appliqué aussi aux articles déjà affichés)
-  cache_if <- lire_cache_if()
-  issns <- unique(unlist(lapply(c(nouveaux, existants), function(e) if (identical(e$source, "PubMed")) e$issns)))
-  cache_if <- tryCatch(completer_cache_if(cache_if, issns), error = function(e) {
-    erreurs <<- c(erreurs, paste("OpenAlex (facteur d'impact) :", conditionMessage(e))); cache_if })
-  noter <- function(e) {
-    v <- impact_article(e, cache_if)
-    e$if_non_verifie <- is.null(v); e$if2 <- if (is.null(v)) NA_real_ else v
-    e
-  }
-  nouveaux  <- lapply(nouveaux, noter)
-  existants <- lapply(existants, noter)
+  # 2 bis. filtre des revues, appliqué aussi aux articles déjà affichés
   n_avant <- length(nouveaux) + length(existants)
   nouveaux  <- Filter(function(e) garder_article(e, reglages, THEMES_CULTURE), nouveaux)
   existants <- Filter(function(e) garder_article(e, reglages, THEMES_CULTURE), existants)
   n_exclus <- n_avant - length(nouveaux) - length(existants)
-  log_msg(n_exclus, "articles exclus par le filtre de facteur d'impact ;", length(nouveaux), "nouveaux retenus")
-  dir.create(dirname(CFG$revues), showWarnings = FALSE, recursive = TRUE)
-  writeLines(toJSON(cache_if, auto_unbox = TRUE, null = "null", na = "null"), CFG$revues, useBytes = TRUE)
+  log_msg(n_exclus, "articles hors liste de revues retirés ;", length(nouveaux), "nouveaux retenus")
+  unlink("docs/revues.json")
 
   # 3. synthèses manquantes récentes : on récupère à nouveau le résumé
   limite_reessai <- fin - CFG$jours_reessai
@@ -538,12 +505,15 @@ main <- function() {
     mise_a_jour = format(Sys.time(), "%Y-%m-%dT%H:%M:%S%z", tz = "Europe/Paris"),
     nouveaux = length(nouveaux), syntheses = n_ok, echecs_synthese = n_err,
     total_affiche = sum(recent), themes = I(vapply(themes, `[[`, "", "nom")),
-    bilan = bilan, erreurs = I(erreurs), modele = CFG$modele, exclus_if = n_exclus,
+    bilan = bilan, erreurs = I(erreurs), modele = CFG$modele, exclus_revues = n_exclus,
     duree_s = round(as.numeric(difftime(Sys.time(), t0, units = "secs")))
   )
   writeLines(toJSON(meta, auto_unbox = TRUE, pretty = TRUE), CFG$meta, useBytes = TRUE)
+  for (t in config$themes) if (is.null(signatures[[t$nom]]) && !is.null(anciennes_sig[[t$nom]]))
+    signatures[[t$nom]] <- anciennes_sig[[t$nom]]          # thème en pause : on garde sa signature
   writeLines(toJSON(list(
-    reglages = reglages,
+    reglages = list(filtre_revues = reglages$filtre_revues, revues = I(reglages$liste_revues)),
+    signatures = signatures,
     themes = lapply(config$themes, function(t) list(nom = t$nom, actif = t$actif, culture = t$culture))
   ), auto_unbox = TRUE, pretty = TRUE), CFG$config, useBytes = TRUE)
   if (length(erreurs)) { log_msg("Erreurs :"); for (e in erreurs) log_msg(" -", e) }

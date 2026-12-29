@@ -115,7 +115,7 @@ h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(-
 <div id="editeur" role="dialog" aria-modal="true">
  <div class="panneau">
   <div class="rangee" style="margin-top:0;justify-content:space-between"><h2>Thèmes et réglages</h2><button class="btn" id="fermer-editeur">✕ Fermer</button></div>
-  <p class="aide">Les changements sont enregistrés dans <code>themes.txt</code> sur GitHub, ce qui relance la veille (résultats après ~10 minutes). Un nouveau thème récupère les articles des 3 derniers jours.</p>
+  <p class="aide">Les changements sont enregistrés dans <code>themes.txt</code> sur GitHub, ce qui relance la veille (résultats après ~10 à 20 minutes). Un thème nouveau ou modifié récupère les 14 derniers jours.</p>
 
   <div id="ed-jeton">
    <h3>Autorisation d'enregistrer (une seule fois par appareil)</h3>
@@ -127,12 +127,13 @@ h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(-
   </div>
   <div id="ed-jeton-ok" class="rangee aide" style="display:none">✓ Jeton enregistré sur cet appareil. <button class="btn dang" id="oublier-jeton">Oublier le jeton</button></div>
 
-  <h3>Filtre des revues</h3>
-  <div class="deux">
-   <div><label for="ed-if">Facteur d'impact minimum</label><input type="number" id="ed-if" min="0" step="0.5">
-    <div class="aide">Valeur OpenAlex (citations à 2 ans), proche de l'IF Clarivate. 0 = aucun filtre. Ne s'applique ni aux prépublications ni aux thèmes « culture ».</div></div>
-   <div><label for="ed-inconnues">Revues sans facteur d'impact connu</label><select id="ed-inconnues"><option value="exclure">Exclure</option><option value="garder">Garder</option></select></div>
-  </div>
+  <h3>Revues retenues</h3>
+  <label for="ed-filtre">Filtre</label>
+  <select id="ed-filtre"><option value="liste">Seulement les revues de la liste</option><option value="aucun">Toutes les revues (pas de filtre)</option></select>
+  <label for="ed-revues">Liste des revues — une par ligne, abréviation PubMed (NLM)</label>
+  <textarea id="ed-revues" style="min-height:180px"></textarea>
+  <div class="rangee"><a class="btn" id="ed-test-revue" target="_blank" rel="noopener">Vérifier la dernière ligne sur PubMed ↗</a>
+   <span class="aide">L'abréviation est celle affichée en italique sous chaque article (ex. « Kidney Int », « Am J Transplant »). La liste ne s'applique ni aux prépublications ni aux thèmes « culture ».</span></div>
 
   <h3>Thèmes</h3>
   <div id="ed-themes"></div>
@@ -224,7 +225,6 @@ h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(-
     var chips=arr(a.themes).map(function(t){return '<span class="chip">'+esc(t)+'</span>'}).join("");
     if(a.source==="Prépublication")chips='<span class="chip pp">Prépublication · non relue</span>'+chips;
     else if(a.statut)chips='<span class="chip">'+esc(a.statut)+'</span>'+chips;
-    if(typeof a.if2==="number")chips='<span class="chip if" title="Facteur d\'impact approximatif (OpenAlex, citations à 2 ans)">IF ≈ '+esc(a.if2)+'</span>'+chips;
     if(s&&s.type_etude)chips='<span class="chip type">'+esc(s.type_etude)+'</span>'+chips;
     var enCorbeille=!!etat.corbeille[a.id];
     var html='<div class="t">'+esc(a.titre)+'</div>'+
@@ -290,7 +290,7 @@ h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(-
   function b64enc(s){var u=new TextEncoder().encode(s),b="";for(var i=0;i<u.length;i++)b+=String.fromCharCode(u[i]);return btoa(b)}
 
   function analyser(txt){
-    var reg={if_minimum:"3",revues_inconnues:"exclure"},themes=[],cur={};
+    var reg={filtre_revues:"liste",revues:""},themes=[],cur={};
     function vider(){if(Object.keys(cur).length){if(cur.nom)themes.push({nom:cur.nom,pubmed:cur.pubmed||"",preprints:cur.preprints||"",
       actif:(cur.actif||"oui").toLowerCase()!=="non",culture:(cur.culture||"non").toLowerCase()==="oui"});else Object.assign(reg,cur)}cur={}}
     (txt+"\n").split(/\r?\n/).forEach(function(l){l=l.trim();if(!l){vider();return}if(l[0]==="#")return;
@@ -298,23 +298,26 @@ h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(-
     vider();return {reglages:reg,themes:themes};
   }
   var ENTETE=["# ============================================================",
-"#  THÈMES DE VEILLE — modifiables depuis le site (bouton « Thèmes »)",
+"#  THÈMES DE VEILLE — modifiables depuis le site (bouton « ⚙ Thèmes »)",
 "#  ou directement ici sur GitHub (icône crayon)",
 "# ============================================================",
 "#  Bloc RÉGLAGES (le seul sans « nom: ») :",
-"#    if_minimum:        facteur d'impact minimum des revues (OpenAlex, 2 ans) ; 0 = pas de filtre",
-"#    revues_inconnues:  exclure | garder   (revues absentes d'OpenAlex)",
+"#    filtre_revues: liste | aucun",
+"#    revues:        abréviations PubMed (NLM) des revues gardées, séparées par « ; »",
+"#                   (vérifier une abréviation sur PubMed : \"Kidney Int\"[ta])",
+"#                   La liste ne s'applique ni aux prépublications ni aux thèmes « culture ».",
 "#  Un bloc par thème, séparé par une ligne vide :",
 "#    nom:       nom affiché dans le site",
 "#    pubmed:    requête PubMed (testable sur pubmed.ncbi.nlm.nih.gov)",
 "#    preprints: requête Europe PMC pour bioRxiv / medRxiv / Research Square (vide = aucune)",
 "#    actif:     non      -> thème en pause",
-"#    culture:   oui      -> onglet « Culture scientifique », pas de filtre d'impact",
+"#    culture:   oui      -> onglet « Culture scientifique », sans filtre de revues",
+"#  Un thème nouveau ou modifié récupère les 14 derniers jours.",
 "#  Les lignes qui commencent par # sont ignorées.",
 "# ============================================================",""].join("\n");
   function serialiser(){
     var un=function(s){return String(s||"").replace(/\s*\n\s*/g," ").trim()};
-    var out=ENTETE+"\nif_minimum: "+un(ED.reglages.if_minimum)+"\nrevues_inconnues: "+un(ED.reglages.revues_inconnues)+"\n";
+    var out=ENTETE+"\nfiltre_revues: "+un(ED.reglages.filtre_revues)+"\nrevues: "+String(ED.reglages.revues||"").split(/[;\n]/).map(function(x){return x.trim()}).filter(Boolean).join("; ")+"\n";
     ED.themes.forEach(function(t){
       out+="\nnom: "+un(t.nom)+"\npubmed: "+un(t.pubmed)+"\npreprints: "+un(t.preprints)+"\n";
       if(!t.actif)out+="actif: non\n"; if(t.culture)out+="culture: oui\n";
@@ -350,10 +353,14 @@ h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(-
     $("editeur").classList.add("on");document.body.style.overflow="hidden";majJeton();msg("Chargement des thèmes…");
     fetch(API+"?ref=main&t="+Date.now(),{headers:enTetes()}).then(function(r){if(!r.ok)throw new Error("GitHub "+r.status);return r.json()})
     .then(function(f){ED.sha=f.sha;var p=analyser(b64dec(f.content));ED.reglages=p.reglages;ED.themes=p.themes;
-      $("ed-if").value=ED.reglages.if_minimum;$("ed-inconnues").value=ED.reglages.revues_inconnues==="garder"?"garder":"exclure";
+      $("ed-filtre").value=ED.reglages.filtre_revues==="aucun"?"aucun":"liste";
+      $("ed-revues").value=String(ED.reglages.revues||"").split(";").map(function(x){return x.trim()}).filter(Boolean).join("\n");majTestRevue();
       dessinerThemes();msg("")})
     .catch(function(e){msg("Impossible de lire themes.txt ("+e.message+").","err")});
   }
+  function majTestRevue(){var l=$("ed-revues").value.split("\n").map(function(x){return x.trim()}).filter(Boolean);var d=l[l.length-1]||"";
+    $("ed-test-revue").href="https://pubmed.ncbi.nlm.nih.gov/?sort=date&term="+encodeURIComponent('"'+d+'"[ta]');$("ed-test-revue").textContent="Vérifier « "+d+" » sur PubMed ↗"}
+  $("ed-revues").addEventListener("input",majTestRevue);
   function fermerEditeur(){$("editeur").classList.remove("on");document.body.style.overflow=""}
   $("ouvrir-editeur").addEventListener("click",ouvrirEditeur);
   $("fermer-editeur").addEventListener("click",fermerEditeur);
@@ -366,7 +373,7 @@ h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(-
     var t=$("ed-themes").lastChild;t.scrollIntoView({behavior:"smooth",block:"center"});t.querySelector(".f-nom").focus()});
   $("enregistrer").addEventListener("click",function(){
     if(!jeton()){msg("Enregistrez d'abord un jeton GitHub (en haut).","err");$("ed-jeton").scrollIntoView({behavior:"smooth"});return}
-    ED.reglages.if_minimum=$("ed-if").value===""?"0":$("ed-if").value;ED.reglages.revues_inconnues=$("ed-inconnues").value;
+    ED.reglages.filtre_revues=$("ed-filtre").value;ED.reglages.revues=$("ed-revues").value;
     var noms={},pb=null;
     ED.themes.forEach(function(t){var n=t.nom.trim();if(!n)pb="Un thème n'a pas de nom.";else if(noms[n.toLowerCase()])pb="Deux thèmes s'appellent « "+n+" ».";
       else if(!t.pubmed.trim()&&!t.preprints.trim())pb="Le thème « "+n+" » n'a aucune requête.";noms[n.toLowerCase()]=1;t.nom=n});
