@@ -1,0 +1,68 @@
+{
+  "reglages": {
+    "if_minimum": 3,
+    "revues_inconnues": "exclure"
+  },
+  "themes": [
+    {
+      "nom": "Kidney transplantation",
+      "actif": true,
+      "culture": false
+    },
+    {
+      "nom": "Antibody-mediated rejection",
+      "actif": true,
+      "culture": false
+    },
+    {
+      "nom": "HLA sensitization",
+      "actif": true,
+      "culture": false
+    },
+    {
+      "nom": "Belatacept",
+      "actif": true,
+      "culture": false
+    },
+    {
+      "nom": "Immunometabolism",
+      "actif": true,
+      "culture": false
+    },
+    {
+      "nom": "Chronic kidney disease",
+      "actif": true,
+      "culture": false
+    },
+    {
+      "nom": "AI in nephrology",
+      "actif": true,
+      "culture": false
+    },
+    {
+      "nom": "Transplant immunology",
+      "actif": true,
+      "culture": false
+    },
+    {
+      "nom": "ABO-incompatible transplantation",
+      "actif": true,
+      "culture": false
+    },
+    {
+      "nom": "Urinary biomarkers",
+      "actif": true,
+      "culture": false
+    },
+    {
+      "nom": "General nephrology",
+      "actif": true,
+      "culture": false
+    },
+    {
+      "nom": "Nature & Science",
+      "actif": true,
+      "culture": true
+    }
+  ]
+}

@@ -1,21 +1,21 @@
 {
-  "mise_a_jour": "2026-12-28T21:10:44+0100",
-  "nouveaux": 0,
-  "syntheses": 70,
+  "mise_a_jour": "2026-12-29T10:29:43+0100",
+  "nouveaux": 133,
+  "syntheses": 130,
   "echecs_synthese": 0,
-  "total_affiche": 80,
-  "themes": ["Kidney transplantation", "Antibody-mediated rejection", "HLA sensitization", "Belatacept", "Immunometabolism", "Chronic kidney disease", "AI in nephrology", "Transplant immunology", "ABO-incompatible transplantation", "Urinary biomarkers", "General nephrology"],
+  "total_affiche": 158,
+  "themes": ["Kidney transplantation", "Antibody-mediated rejection", "HLA sensitization", "Belatacept", "Immunometabolism", "Chronic kidney disease", "AI in nephrology", "Transplant immunology", "ABO-incompatible transplantation", "Urinary biomarkers", "General nephrology", "Nature & Science"],
   "bilan": {
     "Kidney transplantation": {
-      "pubmed": 5,
-      "preprints": 5
+      "pubmed": 27,
+      "preprints": 2
     },
     "Antibody-mediated rejection": {
-      "pubmed": 1,
+      "pubmed": 5,
       "preprints": 0
     },
     "HLA sensitization": {
-      "pubmed": 0,
+      "pubmed": 2,
       "preprints": 0
     },
     "Belatacept": {
@@ -23,19 +23,19 @@
       "preprints": 0
     },
     "Immunometabolism": {
-      "pubmed": 11,
-      "preprints": 3
+      "pubmed": 47,
+      "preprints": 1
     },
     "Chronic kidney disease": {
-      "pubmed": 19,
-      "preprints": 17
+      "pubmed": 70,
+      "preprints": 9
     },
     "AI in nephrology": {
-      "pubmed": 4,
+      "pubmed": 17,
       "preprints": 0
     },
     "Transplant immunology": {
-      "pubmed": 2,
+      "pubmed": 4,
       "preprints": 0
     },
     "ABO-incompatible transplantation": {
@@ -43,15 +43,20 @@
       "preprints": 1
     },
     "Urinary biomarkers": {
-      "pubmed": 0,
+      "pubmed": 7,
       "preprints": 0
     },
     "General nephrology": {
-      "pubmed": 18,
+      "pubmed": 86,
+      "preprints": 0
+    },
+    "Nature & Science": {
+      "pubmed": 0,
       "preprints": 0
     }
   },
   "erreurs": [],
   "modele": "claude-haiku-5-5",
-  "duree_s": 594
+  "exclus_if": 106,
+  "duree_s": 915
 }
