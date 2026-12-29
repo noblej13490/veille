@@ -6,7 +6,7 @@ Chaque matin vers 5 h 15 (heure de Paris), le site est mis à jour avec :
 - une **synthèse par Claude** de chaque nouvel article (question, population, méthodes, résultats chiffrés, conclusion, limites), faite **à partir du résumé uniquement**.
 
 Le résultat est un site web (lisible sur ordinateur et téléphone) avec :
-- les onglets **Ma veille**, **Culture scientifique** (Nature et Science, tous sujets), **Favoris** et **Corbeille** ;
+- les onglets **Ma veille**, **Culture scientifique** (Nature et Science, tous sujets), **Favoris**, **À garder** et **Corbeille** ;
 - des filtres par thème, source, type d'étude et période, et une recherche ;
 - un **filtre par liste de revues** (les grandes revues de néphrologie, transplantation, immunologie et médecine générale), modifiable ;
 - un **éditeur de thèmes** directement sur le site (bouton ⚙ Thèmes).
@@ -79,7 +79,10 @@ Les secrets ne sont jamais visibles publiquement, même dans un dépôt public.
   - `actif: non` met un thème en pause.
   - Les nouveaux thèmes ne remontent que les articles des 3 derniers jours : pas d'historique rétroactif.
 - **Lancer la veille à la main** : *Actions > Veille quotidienne > Run workflow*.
-- **Lu / favori / corbeille** : ces marqueurs sont enregistrés **dans le navigateur**. Ils ne sont donc pas synchronisés entre le téléphone et l'ordinateur.
+- **Lu / non lu** : ouvrir une synthèse marque l'article comme lu ; le rond ● / ○ bascule à la main ; « ✓ Tout marquer lu » traite la liste affichée. Le chiffre des onglets Ma veille et Culture = articles non lus.
+- **★ Favoris** = à lire plus tard (disparaît avec l'article après 3 mois). **📁 À garder** = conservé définitivement, exportable vers Zotero (RIS).
+- Ces marqueurs sont enregistrés **dans le navigateur de chaque appareil** (sur iPhone, l'icône d'écran d'accueil et Safari sont deux espaces séparés). Pour les transférer : onglet À garder > **Sauvegarder**, puis **Importer** sur l'autre appareil.
+- **Durée de conservation** : les articles disparaissent automatiquement 3 mois après leur apparition, sauf ceux rangés dans À garder.
 - **Liste de revues** : seuls les articles PubMed des revues listées (abréviation PubMed, ex. « Kidney Int ») sont gardés. La liste ne s'applique pas aux prépublications ni aux thèmes « culture ». Modifier la liste ou un thème déclenche un rattrapage sur 14 jours.
 - **Historique** : le site affiche les 90 derniers jours. Tout est conservé, mois par mois, dans `docs/archive/`.
 
@@ -113,7 +116,6 @@ R/veille.R                     collecte PubMed + Europe PMC, synthèses Claude
 .github/workflows/veille.yml   planification quotidienne et publication du site
 docs/index.html                le site
 docs/articles.json             articles des 90 derniers jours (généré)
-docs/archive/AAAA-MM.json      archive mensuelle (générée)
 ```
 
 Réglages modifiables en haut de `R/veille.R` : fenêtre de recherche, durée d'affichage, plafond de synthèses, modèle (`CLAUDE_MODEL`).

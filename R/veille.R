@@ -15,7 +15,7 @@ suppressPackageStartupMessages({
 
 CFG <- list(
   jours_recherche = as.integer(Sys.getenv("JOURS_RECHERCHE", "3")),  # fenêtre glissante (rattrape week-ends / ratés)
-  jours_affiches  = 90L,     # au-delà : archive mensuelle seulement
+  jours_affiches  = 90L,     # au-delà de 3 mois, l'article est supprimé (sauf « À garder », conservé dans le navigateur)
   jours_reessai   = 7L,      # réessaie les synthèses manquantes pendant 7 jours
   max_syntheses   = 400L,    # plafond de sécurité par exécution
   max_par_theme   = 1000L,
@@ -480,7 +480,7 @@ main <- function() {
   }
   log_msg(n_ok, "synthèses réussies,", n_err, "échecs")
 
-  # 5. écriture : flux (90 j) + archives mensuelles
+  # 5. écriture : flux des 3 derniers mois
   tous <- c(nouveaux, existants)
   tous <- tous[order(vapply(tous, function(e) e$date_ajout %||% "", ""), decreasing = TRUE)]
   recent <- vapply(tous, function(e) {
@@ -489,17 +489,7 @@ main <- function() {
   }, TRUE)
   ecrire_json(tous[recent], CFG$flux)
 
-  mois <- unique(substr(vapply(nouveaux, function(e) e$premiere_vue, ""), 1, 7))
-  for (m in mois) {
-    f <- file.path(CFG$archive, paste0(m, ".json"))
-    arch <- lire_json(f)
-    ids_arch <- vapply(arch, `[[`, "", "id")
-    for (it in tous[vapply(tous, function(e) startsWith(e$premiere_vue %||% "", m), TRUE)]) {
-      j <- match(it$id, ids_arch)
-      if (is.na(j)) arch[[length(arch) + 1]] <- it else arch[[j]] <- it
-    }
-    ecrire_json(arch, f)
-  }
+  unlink(CFG$archive, recursive = TRUE)   # pas d'archive : au-delà de 3 mois, les articles disparaissent
 
   meta <- list(
     mise_a_jour = format(Sys.time(), "%Y-%m-%dT%H:%M:%S%z", tz = "Europe/Paris"),

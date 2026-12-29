@@ -37,7 +37,8 @@ button,select,input,textarea{font:inherit}
 .filtres input[type=search]{flex:1;min-width:160px}
 .filtres label{font-size:14px;display:flex;align-items:center;gap:4px;color:var(--mute)}
 main{padding:8px 16px 60px}
-#compte{color:var(--mute);font-size:13px;margin:8px 0}
+#compte{color:var(--mute);font-size:13px;margin:8px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ico.garde.on{filter:none;opacity:1}.ico.garde{opacity:.45}.ico.lu-btn{color:var(--acc2);font-size:14px}
 h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:22px 0 6px;border-bottom:1px solid var(--line);padding-bottom:4px}
 .art{background:var(--card);border:1px solid var(--line);border-radius:8px;margin:8px 0;padding:10px 12px;transition:opacity .25s}
 .art.lu{opacity:.62}
@@ -94,6 +95,7 @@ h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(-
     <button data-v="veille" class="on">Ma veille <span class="n"></span></button>
     <button data-v="culture">Culture scientifique <span class="n"></span></button>
     <button data-v="favoris">★ Favoris <span class="n"></span></button>
+    <button data-v="garder">📁 À garder <span class="n"></span></button>
     <button data-v="corbeille">🗑 Corbeille <span class="n"></span></button>
   </div>
   <div class="filtres">
@@ -108,7 +110,13 @@ h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(-
  </div>
 </header>
 <main class="wrap">
-  <div id="compte"></div>
+  <div id="compte"><span id="compte-txt"></span> <button class="btn" id="tout-lu" style="display:none">✓ Tout marquer lu</button></div>
+  <div id="outils-garder" class="rangee" style="display:none;margin-bottom:6px">
+    <button class="btn" id="export-ris" title="Pour Zotero, EndNote, Mendeley">Exporter (RIS)</button>
+    <button class="btn" id="export-json" title="Sauvegarde de tous vos marqueurs (lu, favoris, à garder, corbeille)">Sauvegarder</button>
+    <label class="btn" style="margin:0">Importer une sauvegarde<input type="file" id="import-json" accept=".json,application/json" style="display:none"></label>
+    <span class="aide" style="font-size:12px;color:var(--mute)">Ces marqueurs sont stockés sur cet appareil : sauvegardez-les pour les retrouver sur un autre.</span>
+  </div>
   <div id="liste"></div>
 </main>
 
@@ -146,9 +154,10 @@ h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(-
 <script>
 (function(){
   var ARTICLES=[],META={},CONFIG={themes:[],reglages:{}},CULTURE={},vue="veille";
-  var etat={lus:{},favoris:{},corbeille:{}};
-  try{var s=JSON.parse(localStorage.getItem("sw_etat")||"{}");etat.lus=s.lus||{};etat.favoris=s.favoris||{};etat.corbeille=s.corbeille||{};}catch(e){}
-  function sauver(){try{localStorage.setItem("sw_etat",JSON.stringify(etat));}catch(e){}}
+  var etat={lus:{},favoris:{},corbeille:{},garder:{}};
+  try{var s=JSON.parse(localStorage.getItem("sw_etat")||"{}");
+    ["lus","favoris","corbeille","garder"].forEach(function(k){etat[k]=s[k]||{}});}catch(e){}
+  function sauver(){try{localStorage.setItem("sw_etat",JSON.stringify(etat));}catch(e){alert("Impossible d'enregistrer sur cet appareil (stockage plein ou navigation privée).")}}
   var $=function(id){return document.getElementById(id)};
   function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
   function arr(x){return Array.isArray(x)?x:(x==null?[]:[x])}
@@ -158,6 +167,7 @@ h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(-
   function estCulture(a){var t=arr(a.themes);return t.length>0&&t.some(function(x){return CULTURE[x]})}
   function estVeille(a){var t=arr(a.themes);return t.length===0||t.some(function(x){return !CULTURE[x]})}
   function json(u){return fetch(u,{cache:"no-cache"}).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
+  function PERSO(){return vue==="favoris"||vue==="corbeille"||vue==="garder"}
 
   Promise.all([json("articles.json"),json("meta.json"),json("config.json")]).then(function(res){
     ARTICLES=res[0]||[];META=res[1]||{};CONFIG=res[2]||{themes:[],reglages:{}};
@@ -167,14 +177,25 @@ h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(-
     if(arr(META.erreurs).length)$("erreurs").textContent="⚠ "+arr(META.erreurs).length+" erreur(s) lors de la dernière collecte : "+arr(META.erreurs).join(" | ");
     var types={};ARTICLES.forEach(function(a){if(a.synthese&&a.synthese.type_etude)types[a.synthese.type_etude]=1});
     Object.keys(types).sort().forEach(function(t){$("type").add(new Option(t,t))});
+    // nettoyage : les marqueurs des articles disparus (plus de 3 mois) sont supprimés ; « À garder » est conservé
+    if(ARTICLES.length){var ids={};ARTICLES.forEach(function(a){ids[a.id]=1});
+      ["lus","favoris","corbeille"].forEach(function(k){Object.keys(etat[k]).forEach(function(id){if(!ids[id]&&!etat.garder[id])delete etat[k][id]})});
+      ARTICLES.forEach(function(a){if(etat.garder[a.id])etat.garder[a.id]=a});  // garde la version la plus récente
+      sauver()}
     remplirThemes();afficher();
   });
 
+  function source(){   // les articles « À garder » restent disponibles même après leur retrait du flux
+    if(vue!=="garder")return ARTICLES;
+    var vus={},l=[];ARTICLES.forEach(function(a){vus[a.id]=1;if(etat.garder[a.id])l.push(a)});
+    Object.keys(etat.garder).forEach(function(id){if(!vus[id]&&etat.garder[id]&&etat.garder[id].id)l.push(etat.garder[id])});
+    return l;
+  }
   function remplirThemes(){
     var sel=$("theme"),val=sel.value,noms={};
-    ARTICLES.forEach(function(a){arr(a.themes).forEach(function(t){
+    source().forEach(function(a){arr(a.themes).forEach(function(t){
       if(vue==="veille"&&CULTURE[t])return; if(vue==="culture"&&!CULTURE[t])return; noms[t]=1})});
-    arr(CONFIG.themes).forEach(function(t){if(t.actif!==false&&((vue==="culture")===!!t.culture||vue==="favoris"||vue==="corbeille"))noms[t.nom]=1});
+    arr(CONFIG.themes).forEach(function(t){if(t.actif!==false&&((vue==="culture")===!!t.culture||PERSO()))noms[t.nom]=1});
     sel.length=1;Object.keys(noms).sort().forEach(function(t){sel.add(new Option(t,t))});
     sel.value=noms[val]?val:"";
   }
@@ -182,24 +203,24 @@ h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(-
   $("onglets").addEventListener("click",function(e){
     var b=e.target.closest("button");if(!b)return;
     vue=b.dataset.v;[].forEach.call(this.children,function(x){x.classList.toggle("on",x===b)});
-    $("periode").disabled=(vue==="favoris"||vue==="corbeille");
+    $("periode").disabled=PERSO();$("outils-garder").style.display=vue==="garder"?"flex":"none";
     remplirThemes();afficher();
   });
   ["q","theme","source","type","periode","nonlus"].forEach(function(id){
     $(id).addEventListener(id==="q"?"input":"change",afficher)});
 
   function dansVue(a,v){
+    if(v==="garder")return !!etat.garder[a.id];
     if(v==="corbeille")return !!etat.corbeille[a.id];
     if(etat.corbeille[a.id])return false;
     if(v==="favoris")return !!etat.favoris[a.id];
     return v==="culture"?estCulture(a):estVeille(a);
   }
+  function limite(){var lim=new Date();lim.setDate(lim.getDate()-(+$("periode").value));return lim.toISOString().slice(0,10)}
   function filtrer(){
     var q=$("q").value.trim().toLowerCase(),th=$("theme").value,src=$("source").value,ty=$("type").value,
-        per=+$("periode").value,nl=$("nonlus").checked;
-    var lim=new Date();lim.setDate(lim.getDate()-per);var limS=lim.toISOString().slice(0,10);
-    var parPeriode=(vue==="veille"||vue==="culture");
-    return ARTICLES.filter(function(a){
+        nl=$("nonlus").checked,limS=limite(),parPeriode=!PERSO();
+    return source().filter(function(a){
       if(!dansVue(a,vue))return false;
       if(parPeriode&&jourDe(a)<limS)return false;
       if(th&&arr(a.themes).indexOf(th)<0)return false;
@@ -211,14 +232,30 @@ h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(-
       return true;
     }).sort(function(a,b){return jourDe(b).localeCompare(jourDe(a))||(b.date_ajout||"").localeCompare(a.date_ajout||"")});
   }
-  function compter(){
-    var per=+$("periode").value,lim=new Date();lim.setDate(lim.getDate()-per);var limS=lim.toISOString().slice(0,10);
+  function compter(){   // veille / culture : nombre de NON LUS sur la période ; autres onglets : total
+    var limS=limite(),vSauve=vue;
     [].forEach.call($("onglets").children,function(b){
-      var v=b.dataset.v,n=ARTICLES.filter(function(a){return dansVue(a,v)&&((v!=="veille"&&v!=="culture")||jourDe(a)>=limS)}).length;
+      var v=b.dataset.v;vue=v;
+      var l=source().filter(function(a){return dansVue(a,v)&&(PERSO()||jourDe(a)>=limS)});
+      var n=(v==="veille"||v==="culture")?l.filter(function(a){return !etat.lus[a.id]}).length:l.length;
       b.querySelector(".n").textContent=n?"("+n+")":"";
+      b.title=(v==="veille"||v==="culture")?n+" non lu(s) sur "+l.length:"";
     });
+    vue=vSauve;
+  }
+  function majCompte(){
+    var cartes=$("liste").querySelectorAll(".art"),n=cartes.length,nl=$("liste").querySelectorAll(".art:not(.lu)").length;
+    $("compte-txt").textContent=n+" article"+(n>1?"s":"")+(n?" · "+nl+" non lu"+(nl>1?"s":""):"");
+    $("tout-lu").style.display=nl?"inline-block":"none";
+    if(!n&&!$("liste").querySelector(".vide"))$("liste").innerHTML='<div class="vide">'+textesVides[vue]+'</div>';
   }
 
+  function marquerLu(a,d,val){
+    if(val)etat.lus[a.id]=1;else delete etat.lus[a.id];
+    d.classList.toggle("lu",!!val);
+    var b=d.querySelector(".lu-btn");b.textContent=val?"○":"●";b.title=val?"Lu — marquer non lu":"Non lu — marquer lu";
+    sauver();compter();majCompte();
+  }
   function carte(a){
     var s=a.synthese,d=document.createElement("div");
     d.className="art"+(etat.lus[a.id]?" lu":"");
@@ -226,9 +263,11 @@ h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(-
     if(a.source==="Prépublication")chips='<span class="chip pp">Prépublication · non relue</span>'+chips;
     else if(a.statut)chips='<span class="chip">'+esc(a.statut)+'</span>'+chips;
     if(s&&s.type_etude)chips='<span class="chip type">'+esc(s.type_etude)+'</span>'+chips;
-    var enCorbeille=!!etat.corbeille[a.id];
+    var lu=!!etat.lus[a.id],enCorbeille=!!etat.corbeille[a.id],garde=!!etat.garder[a.id];
     var html='<div class="t">'+esc(a.titre)+'</div>'+
-      '<div class="ligne"><button class="ico fav'+(etat.favoris[a.id]?" on":"")+'" title="Favori">★</button>'+
+      '<div class="ligne"><button class="ico lu-btn" title="'+(lu?"Lu — marquer non lu":"Non lu — marquer lu")+'">'+(lu?"○":"●")+'</button>'+
+      '<button class="ico fav'+(etat.favoris[a.id]?" on":"")+'" title="Favori (temporaire : disparaît après 3 mois)">★</button>'+
+      '<button class="ico garde'+(garde?" on":"")+'" title="'+(garde?"Retirer de « À garder »":"À garder (conservé définitivement)")+'">📁</button>'+
       '<button class="ico bin" title="'+(enCorbeille?"Restaurer":"Mettre à la corbeille")+'">'+(enCorbeille?"↩":"🗑")+'</button>'+
       '<span><i>'+esc(a.revue_abrev||a.revue)+'</i>'+(a.date_pub?' · '+esc(a.date_pub):'')+'</span>'+chips+'</div>'+
       (s&&s.en_une_phrase?'<div class="phrase">'+esc(s.en_une_phrase)+'</div>':'');
@@ -241,32 +280,44 @@ h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(-
         '<div class="avert">Synthèse générée par IA ('+esc(s.modele||"Claude")+') à partir du seul résumé : vérifier les chiffres sur la source avant toute citation.</div>';
     } else det+='<p class="avert">'+(a.sans_resume?"Pas de résumé disponible pour cet article.":"Synthèse non disponible (nouvel essai à la prochaine veille).")+'</p>';
     det+='<div class="actions"><a class="btn" href="'+esc(a.url)+'" target="_blank" rel="noopener">'+(a.source==="PubMed"?"PubMed ↗":"Prépublication ↗")+'</a>'+
-      (a.doi&&a.source==="PubMed"?'<a class="btn" href="https://doi.org/'+esc(a.doi)+'" target="_blank" rel="noopener">Texte (DOI) ↗</a>':'')+
-      '<button class="btn btn-lu">'+(etat.lus[a.id]?"Marquer non lu":"Marquer lu")+'</button></div></div>';
+      (a.doi&&a.source==="PubMed"?'<a class="btn" href="https://doi.org/'+esc(a.doi)+'" target="_blank" rel="noopener">Texte (DOI) ↗</a>':'')+'</div></div>';
     d.innerHTML=html+det;
-    d.querySelector(".t").addEventListener("click",function(){d.classList.toggle("ouvert")});
+    // ouvrir la synthèse = lu (l'article reste affiché pendant la lecture, même avec le filtre « non lus »)
+    d.querySelector(".t").addEventListener("click",function(){d.classList.toggle("ouvert");if(d.classList.contains("ouvert")&&!etat.lus[a.id])marquerLu(a,d,true)});
+    d.querySelector(".lu-btn").addEventListener("click",function(){
+      var v=!etat.lus[a.id];marquerLu(a,d,v);if(v&&$("nonlus").checked&&!d.classList.contains("ouvert"))retirer(d)});
     d.querySelector(".fav").addEventListener("click",function(e){
       if(etat.favoris[a.id])delete etat.favoris[a.id];else etat.favoris[a.id]=1;
       e.target.classList.toggle("on");sauver();compter();if(vue==="favoris")retirer(d)});
+    d.querySelector(".garde").addEventListener("click",function(e){
+      if(etat.garder[a.id]){if(vue==="garder"&&!confirm("Retirer cet article de « À garder » ?"))return;delete etat.garder[a.id]}
+      else etat.garder[a.id]=a;
+      e.target.classList.toggle("on",!!etat.garder[a.id]);e.target.title=etat.garder[a.id]?"Retirer de « À garder »":"À garder (conservé définitivement)";
+      sauver();compter();if(vue==="garder")retirer(d)});
     d.querySelector(".bin").addEventListener("click",function(){
       if(etat.corbeille[a.id])delete etat.corbeille[a.id];else etat.corbeille[a.id]=new Date().toISOString().slice(0,10);
       sauver();compter();retirer(d)});
-    d.querySelector(".btn-lu").addEventListener("click",function(e){
-      if(etat.lus[a.id])delete etat.lus[a.id];else etat.lus[a.id]=1;
-      d.classList.toggle("lu");e.target.textContent=etat.lus[a.id]?"Marquer non lu":"Marquer lu";sauver()});
     return d;
   }
-  function retirer(d){d.classList.add("part");setTimeout(function(){d.remove();majCompte()},250)}
-  function majCompte(){var n=$("liste").querySelectorAll(".art").length;$("compte").textContent=n+" article"+(n>1?"s":"");
-    if(!n)$("liste").innerHTML='<div class="vide">'+textesVides[vue]+'</div>'}
+  function retirer(d){d.classList.add("part");setTimeout(function(){
+    var p=d.previousElementSibling,n=d.nextElementSibling;d.remove();
+    if(p&&p.tagName==="H2"&&(!n||n.tagName==="H2"))p.remove();majCompte()},250)}
   var textesVides={veille:"Aucun article pour ces filtres.",culture:"Aucun article Nature / Science pour ces filtres.",
-    favoris:"Aucun favori. Cliquez sur ★ pour en ajouter.",corbeille:"La corbeille est vide. Les articles mis à la corbeille disparaissent des listes ; ↩ pour les restaurer."};
+    favoris:"Aucun favori. ★ marque un article à lire plus tard (il disparaît avec le flux après 3 mois).",
+    garder:"Dossier vide. 📁 range un article ici définitivement, même après 3 mois.",
+    corbeille:"La corbeille est vide. Les articles mis à la corbeille disparaissent des listes ; ↩ pour les restaurer."};
+
+  $("tout-lu").addEventListener("click",function(){
+    var c=$("liste").querySelectorAll(".art:not(.lu)");if(!c.length)return;
+    if(!confirm("Marquer comme lus les "+c.length+" articles affichés ?"))return;
+    var l=filtrer(),parId={};l.forEach(function(a){parId[a.id]=a});
+    l.forEach(function(a){etat.lus[a.id]=1});sauver();afficher();
+  });
 
   function afficher(){
     compter();
     var l=filtrer(),c=$("liste");c.innerHTML="";
-    $("compte").textContent=l.length+" article"+(l.length>1?"s":"");
-    if(!l.length){c.innerHTML='<div class="vide">'+textesVides[vue]+'</div>';return}
+    if(!l.length){c.innerHTML='<div class="vide">'+textesVides[vue]+'</div>';majCompte();return}
     var jour=null,frag=document.createDocumentFragment();
     l.slice(0,600).forEach(function(a){
       var j=jourDe(a);
@@ -275,7 +326,33 @@ h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(-
     });
     c.appendChild(frag);
     if(l.length>600){var p=document.createElement("div");p.className="vide";p.textContent="Affichage limité aux 600 premiers : affinez les filtres.";c.appendChild(p)}
+    majCompte();
   }
+
+  /* ---------- « À garder » : export RIS (Zotero, EndNote) et sauvegarde entre appareils ---------- */
+  function telecharger(nom,texte,type){var b=new Blob([texte],{type:type}),u=URL.createObjectURL(b),l=document.createElement("a");
+    l.href=u;l.download=nom;document.body.appendChild(l);l.click();setTimeout(function(){URL.revokeObjectURL(u);l.remove()},500)}
+  $("export-ris").addEventListener("click",function(){
+    var l=Object.keys(etat.garder).map(function(k){return etat.garder[k]}).filter(function(a){return a&&a.id});
+    if(!l.length){alert("Le dossier « À garder » est vide.");return}
+    var r=l.map(function(a){var o=["TY  - "+(a.source==="Prépublication"?"UNPB":"JOUR"),"TI  - "+(a.titre||"")];
+      String(a.auteurs||"").split(", ").filter(function(x){return x&&x!=="…"}).forEach(function(x){o.push("AU  - "+x)});
+      if(a.revue)o.push("JO  - "+a.revue);if(a.date_pub)o.push("PY  - "+String(a.date_pub).slice(0,4));
+      if(a.doi)o.push("DO  - "+a.doi);if(a.url)o.push("UR  - "+a.url);if(a.pmid)o.push("AN  - PMID:"+a.pmid);
+      if(a.synthese&&a.synthese.en_une_phrase)o.push("N1  - Synthèse IA : "+a.synthese.en_une_phrase);
+      o.push("ER  - ");return o.join("\r\n")}).join("\r\n\r\n");
+    telecharger("a-garder.ris",r,"application/x-research-info-systems");
+  });
+  $("export-json").addEventListener("click",function(){
+    telecharger("science-watch-sauvegarde.json",JSON.stringify({version:1,date:new Date().toISOString(),etat:etat}),"application/json")});
+  $("import-json").addEventListener("change",function(e){
+    var f=e.target.files[0];if(!f)return;var rd=new FileReader();
+    rd.onload=function(){try{var d=JSON.parse(rd.result).etat;if(!d)throw 0;
+      ["lus","favoris","corbeille","garder"].forEach(function(k){Object.assign(etat[k],d[k]||{})});
+      sauver();remplirThemes();afficher();alert("Sauvegarde importée : "+Object.keys(d.garder||{}).length+" articles « À garder ».")}
+      catch(x){alert("Fichier de sauvegarde non reconnu.")}};
+    rd.readAsText(f);e.target.value="";
+  });
 
   /* ================= éditeur de thèmes (GitHub API) ================= */
   var hote=location.hostname.split(".");
