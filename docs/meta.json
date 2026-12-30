@@ -1,7 +1,7 @@
 {
-  "mise_a_jour": "2026-12-30T12:57:36+0100",
-  "nouveaux": 13,
-  "syntheses": 13,
+  "mise_a_jour": "2026-12-30T14:09:12+0100",
+  "nouveaux": 0,
+  "syntheses": 0,
   "echecs_synthese": 0,
   "total_affiche": 319,
   "themes": ["Kidney transplantation", "Antibody-mediated rejection", "HLA sensitization", "Belatacept", "Immunometabolism", "Chronic kidney disease", "AI in nephrology", "Transplant immunology", "ABO-incompatible transplantation", "Urinary biomarkers", "General nephrology", "Nature & Science"],
@@ -58,5 +58,5 @@
   "erreurs": [],
   "modele": "claude-haiku-5-5",
   "exclus_revues": 0,
-  "duree_s": 89
+  "duree_s": 10
 }
