@@ -1,9 +1,9 @@
 {
-  "mise_a_jour": "2026-12-31T13:24:52+0100",
-  "nouveaux": 10,
-  "syntheses": 10,
+  "mise_a_jour": "2026-12-31T14:29:11+0100",
+  "nouveaux": 6,
+  "syntheses": 5,
   "echecs_synthese": 0,
-  "total_affiche": 329,
+  "total_affiche": 335,
   "themes": ["Kidney transplantation", "Antibody-mediated rejection", "HLA sensitization", "Belatacept", "Immunometabolism", "Chronic kidney disease", "AI in nephrology", "Transplant immunology", "ABO-incompatible transplantation", "Urinary biomarkers", "General nephrology", "Nature & Science"],
   "bilan": {
     "Kidney transplantation": {
@@ -55,8 +55,8 @@
       "preprints": 0
     }
   },
-  "erreurs": ["PubMed / Kidney transplantation : HTTP 500 Internal Server Error.", "PubMed / Immunometabolism : HTTP 500 Internal Server Error.", "PubMed / Chronic kidney disease : HTTP 500 Internal Server Error."],
+  "erreurs": [],
   "modele": "claude-haiku-5-5",
   "exclus_revues": 0,
-  "duree_s": 84
+  "duree_s": 37
 }

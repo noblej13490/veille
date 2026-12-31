@@ -4,18 +4,18 @@
     "revues": ["N Engl J Med", "Lancet", "JAMA", "BMJ", "Ann Intern Med", "JAMA Intern Med", "Nat Med", "Nature", "Science", "Cell", "Sci Transl Med", "Nat Commun", "Sci Adv", "Proc Natl Acad Sci U S A", "J Clin Invest", "JCI Insight", "Cell Metab", "Nat Metab", "Cell Rep Med", "Elife", "PLoS Med", "EClinicalMedicine", "EBioMedicine", "Lancet Digit Health", "NPJ Digit Med", "J Am Soc Nephrol", "Kidney Int", "Clin J Am Soc Nephrol", "Am J Kidney Dis", "Nephrol Dial Transplant", "Kidney Int Rep", "Clin Kidney J", "Kidney360", "Nat Rev Nephrol", "Am J Physiol Renal Physiol", "Am J Transplant", "Transplantation", "Transpl Int", "J Heart Lung Transplant", "HLA", "Immunity", "Nat Immunol", "Sci Immunol", "J Exp Med", "Nat Rev Immunol", "Cell Mol Immunol", "J Immunol", "Front Immunol", "Diabetes Care", "Lancet Diabetes Endocrinol", "Circulation", "Eur Heart J", "J Am Coll Cardiol"]
   },
   "signatures": {
+    "Kidney transplantation": "caa44f7edd20caa5a41a16d16007b53d",
     "Antibody-mediated rejection": "f2b3fd1e38ec1cc40d7686b140cac3a8",
     "HLA sensitization": "3d9435ce63f0949cd96265bf2cce3c59",
     "Belatacept": "4d3789268e19ae90325fca6802cf89a9",
+    "Immunometabolism": "624049d4eade40b6ca1fb77942d62906",
+    "Chronic kidney disease": "6ae393b3de455fe63249e1ccacc428b7",
     "AI in nephrology": "04ed42f2ab1c69c0f53275afbc1dbe74",
     "Transplant immunology": "181b1eefc5ecba6cacabaea36e68c807",
     "ABO-incompatible transplantation": "6f6efef8d9cd1873ad525b54524cbb07",
     "Urinary biomarkers": "724c6b72a4fcd1134d76bc59b036d49e",
     "General nephrology": "96e965e6924b2aa9263f53611b5c7acb",
-    "Nature & Science": "926138bf541baa0d555d3af266e165d6",
-    "Kidney transplantation": "caa44f7edd20caa5a41a16d16007b53d",
-    "Immunometabolism": "624049d4eade40b6ca1fb77942d62906",
-    "Chronic kidney disease": "6ae393b3de455fe63249e1ccacc428b7"
+    "Nature & Science": "926138bf541baa0d555d3af266e165d6"
   },
   "themes": [
     {
