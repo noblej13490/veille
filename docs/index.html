@@ -176,6 +176,10 @@ h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(-
 (function(){
   var ARTICLES=[],META={},CONFIG={themes:[],reglages:{}},CULTURE={},vue="veille";
   var etat={lus:{},favoris:{},corbeille:{},garder:{}};
+  var NOTES={depot:"",fichier:""};try{Object.assign(NOTES,JSON.parse(localStorage.getItem("sw_notes")||"{}"))}catch(e){}
+  // boutons d'écriture (⚙, 📝) visibles seulement sur les appareils où le jeton GitHub est enregistré, ou avec #admin dans l'adresse
+  function modeProprio(){try{return !!localStorage.getItem("sw_github_token")}catch(e){return false}}
+  function majProprio(){$("ouvrir-editeur").style.display=(modeProprio()||/admin/.test(location.hash))?"":"none"}
   try{var s=JSON.parse(localStorage.getItem("sw_etat")||"{}");
     ["lus","favoris","corbeille","garder"].forEach(function(k){etat[k]=s[k]||{}});}catch(e){}
   function sauver(){try{localStorage.setItem("sw_etat",JSON.stringify(etat));}catch(e){alert("Impossible d'enregistrer sur cet appareil (stockage plein ou navigation privée).")}}
@@ -205,6 +209,7 @@ h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(-
       sauver()}
     remplirThemes();afficher();
   });
+  majProprio();window.addEventListener("hashchange",majProprio);
 
   function source(){   // les articles « À garder » restent disponibles même après leur retrait du flux
     if(vue!=="garder")return ARTICLES;
@@ -290,7 +295,7 @@ h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(-
       '<button class="ico fav'+(etat.favoris[a.id]?" on":"")+'" title="Favori (temporaire : disparaît après 3 mois)">★</button>'+
       '<button class="ico garde'+(garde?" on":"")+'" title="'+(garde?"Retirer de « À garder »":"À garder (conservé définitivement)")+'">📁</button>'+
       '<button class="ico bin" title="'+(enCorbeille?"Restaurer":"Mettre à la corbeille")+'">'+(enCorbeille?"↩":"🗑")+'</button>'+
-      '<button class="ico note" title="Ajouter à mes notes (R Markdown)">📝</button>'+
+      (modeProprio()&&NOTES.depot?'<button class="ico note" title="Ajouter à mes notes (R Markdown)">📝</button>':'')+
       '<span><i>'+esc(a.revue_abrev||a.revue)+'</i>'+(a.date_pub?' · '+esc(a.date_pub):'')+'</span>'+chips+'</div>'+
       (s&&s.en_une_phrase?'<div class="phrase">'+esc(s.en_une_phrase)+'</div>':'');
     var det='<div class="detail"><div class="ligne">'+esc(a.auteurs)+'</div>';
@@ -316,7 +321,7 @@ h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(-
       else etat.garder[a.id]=a;
       e.target.classList.toggle("on",!!etat.garder[a.id]);e.target.title=etat.garder[a.id]?"Retirer de « À garder »":"À garder (conservé définitivement)";
       sauver();compter();if(vue==="garder")retirer(d)});
-    d.querySelector(".note").addEventListener("click",function(){ouvrirNote(a)});
+    if(d.querySelector(".note"))d.querySelector(".note").addEventListener("click",function(){ouvrirNote(a)});
     d.querySelector(".bin").addEventListener("click",function(){
       if(etat.corbeille[a.id])delete etat.corbeille[a.id];else etat.corbeille[a.id]=new Date().toISOString().slice(0,10);
       sauver();compter();retirer(d)});
@@ -467,8 +472,8 @@ h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(-
   $("editeur").addEventListener("click",function(e){if(e.target===this)fermerEditeur()});
   $("garder-jeton").addEventListener("click",function(){var v=$("jeton").value.trim();if(!v)return;
     try{localStorage.setItem("sw_github_token",v)}catch(e){msg("Ce navigateur refuse l'enregistrement local.","err");return}
-    $("jeton").value="";majJeton();msg("Jeton enregistré.","ok")});
-  $("oublier-jeton").addEventListener("click",function(){try{localStorage.removeItem("sw_github_token")}catch(e){}majJeton();msg("Jeton supprimé de cet appareil.","ok")});
+    $("jeton").value="";majJeton();majProprio();afficher();msg("Jeton enregistré.","ok")});
+  $("oublier-jeton").addEventListener("click",function(){try{localStorage.removeItem("sw_github_token")}catch(e){}majJeton();afficher();msg("Jeton supprimé de cet appareil. Pour rouvrir ⚙ Thèmes ici, ajoutez #admin à la fin de l'adresse.","ok")});
   $("ajouter-theme").addEventListener("click",function(){ED.themes.push({nom:"",pubmed:"",preprints:"",actif:true,culture:false});dessinerThemes();
     var t=$("ed-themes").lastChild;t.scrollIntoView({behavior:"smooth",block:"center"});t.querySelector(".f-nom").focus()});
   $("enregistrer").addEventListener("click",function(){
@@ -488,11 +493,10 @@ h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(-
   });
 
   /* ================= notes R Markdown (dépôt GitHub privé) ================= */
-  var NOTES={depot:"",fichier:""},NT={a:null,sha:null,lignes:null,titres:[]};
-  try{Object.assign(NOTES,JSON.parse(localStorage.getItem("sw_notes")||"{}"))}catch(e){}
+  var NT={a:null,sha:null,lignes:null,titres:[]};
   $("ed-notes-depot").value=NOTES.depot||"";$("ed-notes-fichier").value=NOTES.fichier||"";
   function garderNotes(){NOTES.depot=$("ed-notes-depot").value.trim().replace(/^https:\/\/github\.com\//,"").replace(/\/$/,"");
-    NOTES.fichier=$("ed-notes-fichier").value.trim().replace(/^\//,"");try{localStorage.setItem("sw_notes",JSON.stringify(NOTES))}catch(e){}}
+    NOTES.fichier=$("ed-notes-fichier").value.trim().replace(/^\//,"");try{localStorage.setItem("sw_notes",JSON.stringify(NOTES))}catch(e){}afficher()}
   $("ed-notes-depot").addEventListener("change",garderNotes);$("ed-notes-fichier").addEventListener("change",garderNotes);
   function urlNotes(){return "https://api.github.com/repos/"+NOTES.depot+"/contents/"+NOTES.fichier.split("/").map(encodeURIComponent).join("/")}
   function erreurGH(r){return r.status===401?"jeton invalide ou expiré":r.status===404?"dépôt ou fichier introuvable, ou jeton sans accès à ce dépôt":r.status===403?"jeton sans droit d'écriture sur ce dépôt":r.status===409?"le fichier a changé entre-temps : réessayez":"erreur GitHub "+r.status}
@@ -503,7 +507,7 @@ h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(-
       .then(function(f){if(!f.content)throw new Error("fichier trop gros pour l'API (plus de 1 Mo)");return {sha:f.sha,texte:b64dec(f.content)}});
   }
   $("ed-notes-test").addEventListener("click",function(){garderNotes();var m=$("ed-notes-msg");m.textContent="Test…";
-    lireNotes().then(function(f){var n=titresRmd(f.texte.split("\n")).length;m.textContent="✓ Accès en lecture OK : "+n+" titres trouvés."})
+    lireNotes().then(function(f){var n=titresRmd(f.texte.split("\n")).length;m.textContent=(n?"✓ Accès OK : ":"⚠ Fichier lu mais ")+n+" titres trouvés dans "+NOTES.depot+"/"+NOTES.fichier+"."})
     .catch(function(e){m.textContent="✗ "+e.message})});
 
   // titres Markdown hors en-tête YAML et hors blocs de code
@@ -570,7 +574,7 @@ h2.jour{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(-
       NT.titres.forEach(function(h,i){sel.add(new Option("\u2003".repeat(h.niveau-1)+h.texte,i))});
       var k=suggerer(a,NT.titres);sel.value=k>=0?k:0;$("nt-ok").disabled=!NT.titres.length;
       if(!NT.titres.length)msgNote("Aucun titre (#, ##…) trouvé dans le fichier.","err");
-    }).catch(function(e){sel.length=0;sel.add(new Option("—",""));msgNote(e.message+". « Copier seulement » reste possible.","err")});
+    }).catch(function(e){sel.length=0;sel.add(new Option("⚠ "+e.message,""));msgNote("Impossible de lire le fichier de notes : "+e.message+". « Copier seulement » reste possible.","err")});
   }
   function msgNote(t,c){$("nt-msg").textContent=t;$("nt-msg").className=c||""}
   function fermerNote(){$("notes-dlg").classList.remove("on");document.body.style.overflow=""}
