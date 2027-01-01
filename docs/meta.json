@@ -1,5 +1,5 @@
 {
-  "mise_a_jour": "2027-01-01T14:57:01+0100",
+  "mise_a_jour": "2027-01-01T16:19:32+0100",
   "nouveaux": 0,
   "syntheses": 0,
   "echecs_synthese": 0,
@@ -58,5 +58,5 @@
   "erreurs": [],
   "modele": "claude-haiku-5-5",
   "exclus_revues": 0,
-  "duree_s": 8
+  "duree_s": 9
 }
