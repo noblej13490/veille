@@ -1,21 +1,21 @@
 {
-  "mise_a_jour": "2027-01-01T23:49:18+0100",
-  "nouveaux": 4,
-  "syntheses": 4,
+  "mise_a_jour": "2027-01-02T12:33:05+0100",
+  "nouveaux": 8,
+  "syntheses": 7,
   "echecs_synthese": 0,
-  "total_affiche": 363,
+  "total_affiche": 371,
   "themes": ["Kidney transplantation", "Antibody-mediated rejection", "HLA sensitization", "Belatacept", "Immunometabolism", "Chronic kidney disease", "AI in nephrology", "Transplant immunology", "ABO-incompatible transplantation", "Urinary biomarkers", "General nephrology", "Nature & Science"],
   "bilan": {
     "Kidney transplantation": {
-      "pubmed": 12,
+      "pubmed": 7,
       "preprints": 5
     },
     "Antibody-mediated rejection": {
-      "pubmed": 2,
+      "pubmed": 1,
       "preprints": 0
     },
     "HLA sensitization": {
-      "pubmed": 2,
+      "pubmed": 0,
       "preprints": 1
     },
     "Belatacept": {
@@ -23,15 +23,15 @@
       "preprints": 0
     },
     "Immunometabolism": {
-      "pubmed": 16,
+      "pubmed": 22,
       "preprints": 2
     },
     "Chronic kidney disease": {
-      "pubmed": 7,
-      "preprints": 8
+      "pubmed": 4,
+      "preprints": 7
     },
     "AI in nephrology": {
-      "pubmed": 4,
+      "pubmed": 2,
       "preprints": 3
     },
     "Transplant immunology": {
@@ -39,15 +39,15 @@
       "preprints": 0
     },
     "ABO-incompatible transplantation": {
-      "pubmed": 1,
+      "pubmed": 0,
       "preprints": 0
     },
     "Urinary biomarkers": {
-      "pubmed": 3,
+      "pubmed": 0,
       "preprints": 0
     },
     "General nephrology": {
-      "pubmed": 10,
+      "pubmed": 7,
       "preprints": 0
     },
     "Nature & Science": {
@@ -58,5 +58,5 @@
   "erreurs": [],
   "modele": "claude-haiku-5-5",
   "exclus_revues": 0,
-  "duree_s": 31
+  "duree_s": 43
 }
